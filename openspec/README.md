@@ -9,6 +9,7 @@ The baseline describes observable behavior in the HA integration. Each specifica
 | Capability | Scope |
 | --- | --- |
 | [Scale onboarding](specs/ha-onboarding/spec.md) | Connectable adapters, ESPHome proxies and HA entry constraints |
+| [Household panel](specs/household-panel/spec.md) | Sidebar settings, member import navigation and accessible controls |
 | [Household history](specs/household-history/spec.md) | Members, shared weight references, attribution, timeline and Weighed events |
 | [Composition reports](specs/composition-reports/spec.md) | Panel trends and measurement details |
 | [Privacy and diagnostics](specs/privacy-diagnostics/spec.md) | Config entry exports |

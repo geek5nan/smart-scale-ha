@@ -17,7 +17,7 @@ export class SettingsDialog extends ModalDialog {
     [role=tabpanel]:not([hidden]) {display:grid;gap:12px}
     a {color:var(--primary-color);text-underline-offset:3px}
     .row-link {padding:8px 0}
-    h3 {display:flex;align-items:center;justify-content:space-between}
+    .dialog-header {display:flex;align-items:center;justify-content:space-between}
   `];
   @property() accessor initialTab: Tab = "devices";
   @property({type:Boolean}) accessor importOnce = false;
@@ -48,7 +48,7 @@ export class SettingsDialog extends ModalDialog {
     const entry = data.sources.ms3001?.config_entry_id;
     const panel = (id: Tab, content: unknown) => html`<section role="tabpanel" id=${"panel-"+id}
       aria-labelledby=${"tab-"+id} ?hidden=${this.tab !== id}>${content}</section>`;
-    return html`<div class="dlg"><h3>${t.settings}<button class="btn text" @click=${() => this.close()}>${t.close}</button></h3>
+    return html`<div class="dlg"><div class="dialog-header"><h3 id="dialog-title">${t.settings}</h3><button class="btn text" @click=${() => this.close()}>${t.close}</button></div>
       <div class="tabs" role="tablist" aria-label=${t.settings} @keydown=${this.navigate}>${tabs.map(id => html`
         <button role="tab" id=${"tab-"+id} aria-selected=${this.tab===id} aria-controls=${"panel-"+id}
           tabindex=${this.tab===id ? 0 : -1} @click=${() => this.select(id)}>${t.settingsTabs[id]}</button>`)}</div>

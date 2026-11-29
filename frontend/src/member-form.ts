@@ -36,8 +36,8 @@ export class MemberForm extends ModalDialog {
       if (selected) choices[selected.identity] = selected.name;
       if (current && !choices[current]) choices[current] = current;  // keep a link whose name is not known here
       const empty = !Object.keys(choices).length;
-      return html`<div class="field"><span class="label">${this.ctx.t.providers?.[field] || s.label}</span>
-        <div class="input"><select name=${field} data-link ?disabled=${empty}>
+      return html`<div class="field"><label class="label" for=${field}>${this.ctx.t.providers?.[field] || s.label}</label>
+        <div class="input"><select id=${field} name=${field} data-link ?disabled=${empty}>
           <option value="">${f.noLink}</option>
           ${Object.entries(choices).map(([id, name]) => html`<option value=${id} ?selected=${current === id}>${field === "xiaomi_mi_fitness" ? this.ctx.xiaomiName(id, name) : name}</option>`)}
         </select></div>
@@ -88,23 +88,23 @@ export class MemberForm extends ModalDialog {
     const sex = (value: string, label: string) => html`<input type="radio" name="sex" id=${`sex-${value}`} value=${value}
         required ?checked=${m.male !== undefined && (value === "male") === m.male}><label for=${`sex-${value}`}>${label}</label>`;
     return html`<form class="dlg" novalidate @submit=${(ev: Event) => this.submit(ev)}>
-      <h3>${this.memberId ? t.edit : t.add}</h3>
-      <div class="field"><span class="label">${f.name}</span>
-        <div class="input"><input name="name" required maxlength="40" autocomplete="off" .value=${m.name || ""} ?autofocus=${!this.memberId}></div></div>
-      <div class="field"><span class="label">${f.sex}</span><div class="radio">${sex("male", f.male)}${sex("female", f.female)}</div></div>
-      <div class="field"><span class="label">${t.birthYearLabel}</span><div>
-        <div class="input"><input name="birth_year" type="number" inputmode="numeric" min="1900" max=${year} required
+      <h3 id="dialog-title">${this.memberId ? t.edit : t.add}</h3>
+      <div class="field"><label class="label" for="name">${f.name}</label>
+        <div class="input"><input id="name" name="name" required maxlength="40" autocomplete="off" .value=${m.name || ""} ?autofocus=${!this.memberId}></div></div>
+      <div class="field"><span class="label">${f.sex}</span><div class="radio" role="radiogroup" aria-label=${f.sex}>${sex("male", f.male)}${sex("female", f.female)}</div></div>
+      <div class="field"><label class="label" for="birth_year">${t.birthYearLabel}</label><div>
+        <div class="input"><input id="birth_year" name="birth_year" type="number" inputmode="numeric" min="1900" max=${year} required
           placeholder=${f.year} .value=${String(m.birth_year ?? "")}></div>
         <details ?open=${!!m.birth_month}><summary>${t.optionalMonth}</summary><div class="input"><select name="birth_month" aria-label=${f.month}>
           <option value="">${f.monthNone}</option>
           ${[...Array(12).keys()].map((i) => html`<option value=${i + 1} ?selected=${m.birth_month === i + 1}>${t.month(i + 1)}</option>`)}
         </select></div></details></div></div>
       <div class="pair">
-        <div class="field"><span class="label">${f.height_cm}</span>
-          <div class="input has-suffix"><input name="height_cm" type="number" inputmode="decimal" step="0.5" min="50" max="250" required
+        <div class="field"><label class="label" for="height_cm">${f.height_cm}</label>
+          <div class="input has-suffix"><input id="height_cm" name="height_cm" type="number" inputmode="decimal" step="0.5" min="50" max="250" required
             .value=${String(m.height_cm ?? "")}><span class="suffix">cm</span></div></div>
-        <div class="field"><span class="label">${f.reference_weight_kg}</span>
-          <div class="input has-suffix"><input name="reference_weight_kg" type="number" inputmode="decimal" step="0.1" min="2" max="300"
+        <div class="field"><label class="label" for="reference_weight_kg">${f.reference_weight_kg}</label>
+          <div class="input has-suffix"><input id="reference_weight_kg" name="reference_weight_kg" type="number" inputmode="decimal" step="0.1" min="2" max="300"
             .value=${String(m.reference_weight_kg ?? "")}><span class="suffix">kg</span></div></div>
       </div>
       <div class="hint muted small">${f.referenceHint}</div>
@@ -119,7 +119,7 @@ export class MemberForm extends ModalDialog {
           const field = this.form.querySelector<HTMLSelectElement>('[name="xiaomi_mi_fitness"]');
           if (field) field.value = identity;
         }}>${t.useIdentity}</button></p>` : nothing}
-      ${this.error ? html`<div class="form-error">${this.error}</div>` : nothing}
+      ${this.error ? html`<div class="form-error" role="alert">${this.error}</div>` : nothing}
       <div class="dlg-actions">
         ${this.memberId ? html`<button type="button" class="btn danger" @click=${() => this.ctx.actions.openConfirm(this.memberId)}>${t.remove}</button>` : nothing}
         <span class="spacer"></span>

@@ -29,6 +29,7 @@ export class SourceSettings extends LitElement {
   @state() accessor values: Partial<Record<Field, boolean>> = {};
   @state() accessor busy = true;
   @state() accessor failure = "";
+  @state() private accessor directoryPending = false;
   private applied = false;
   private flowId = "";
   private timer?: number;
@@ -65,6 +66,12 @@ export class SourceSettings extends LitElement {
       this.flowId = "";
       this.applied = true;
       this.ctx.actions.toast(this.ctx.t.saved);
+      if (this.values.read_directory_once) {
+        this.flow = undefined;
+        this.directoryPending = true;
+        await this.showImportedDirectory();
+        return;
+      }
       await this.ctx.actions.load(8);
       this.flow = undefined;
       if (this.isConnected) await this.start();
@@ -74,6 +81,22 @@ export class SourceSettings extends LitElement {
       this.failure = this.ctx.t.settingsFallback;
     }
   }
+  private async showImportedDirectory() {
+    for (let attempt = 0; attempt < 5 && this.isConnected; attempt++) {
+      await this.ctx.actions.load();
+      await this.updateComplete;
+      if (!this.isConnected) return;
+      const source = this.ctx.data.sources.ms3001;
+      if (source?.directory_action && source.identity_provider && this.getClientRects().length) {
+        this.ctx.actions.openDirectory(source.identity_provider, source.directory_action);
+        this.directoryPending = false;
+        await this.start();
+        return;
+      }
+      if (attempt < 4) await new Promise(resolve => window.setTimeout(resolve, 500));
+    }
+  }
+
   private async cancelFlow() {
     const id = this.flowId;
     this.flowId = "";
@@ -91,19 +114,21 @@ export class SourceSettings extends LitElement {
   protected override render() {
     const t = this.ctx.t, flow = this.flow;
     return html`<div class="dlg" style="padding:0">
+      ${this.busy && !flow ? html`<p role="status">${t.loadingDirectory}</p>` : nothing}
+      ${this.directoryPending && !this.busy ? html`<button class="btn tonal" @click=${() => this.run(() => this.showImportedDirectory())}>${t.pickCloud}</button>` : nothing}
       ${flow?.step_id === "sources" ? html`
         ${fields.map(key => html`<label><input type="checkbox" .checked=${!!this.values[key]}
           ?disabled=${this.busy || (key === "upload_to_mi_fitness" && !this.values.cloud_enabled)}
           @change=${(e: Event) => { this.values = {...this.values,[key]:(e.target as HTMLInputElement).checked};
             if (!this.values.cloud_enabled) this.values.upload_to_mi_fitness = false; }}>${t.sourceFields[key]}</label>`)}
-        ${flow.errors?.base ? html`<p class="form-error">${t.sourceErrors[flow.errors.base] || t.settingsFallback}</p>` : nothing}
+        ${flow.errors?.base ? html`<p class="form-error" role="alert">${t.sourceErrors[flow.errors.base] || t.settingsFallback}</p>` : nothing}
         <button class="btn filled" ?disabled=${this.busy || (!this.values.ble_enabled && !this.values.cloud_enabled)}
           @click=${() => this.run(async () => this.accept(await this.next(this.values)))}>${t.save}</button>` : nothing}
       ${flow?.step_id === "login_method" ? html`<button class="btn filled" ?disabled=${this.busy}
         @click=${() => this.run(async () => this.accept(await this.next({next_step_id:"qr"})))}>${t.signInXiaomi}</button>` : nothing}
       ${flow?.description_placeholders?.image ? html`<img style="width:min(240px,100%);align-self:center" alt=${t.signInXiaomi} src=${flow.description_placeholders.image}>
         <p>${t.scanForSettings}</p>` : nothing}
-      ${this.failure ? html`<p class="form-error">${this.failure}</p><a href=${"/config/integrations/integration/smart_scale#config_entry="+encodeURIComponent(this.entryId)}>${t.integrationSettings}</a>` : nothing}
+      ${this.failure ? html`<p class="form-error" role="alert">${this.failure}</p><a href=${"/config/integrations/integration/smart_scale#config_entry="+encodeURIComponent(this.entryId)}>${t.integrationSettings}</a>` : nothing}
       </div>`;
   }
 }

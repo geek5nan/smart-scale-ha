@@ -69,7 +69,7 @@ export class DetailsDialog extends ModalDialog {
     const ctx = this.ctx, t = ctx.t, r = ctx.data.measurements.find((m) => m.id === this.weighingId);
     if (!r) return nothing;
     const who = ctx.owner(r) ? ctx.people()[r.person as string] : r.pending ? t.unassigned : `${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}`;
-    const head = html`<div><h3>${t.details}</h3><p class="small">${ctx.when(r.measured_at)} · ${ctx.sourceLabel(r)} · ${who}</p></div>`;
+    const head = html`<div><h3 id="dialog-title">${t.details}</h3><p class="small">${ctx.when(r.measured_at)} · ${ctx.sourceLabel(r)} · ${who}</p></div>`;
     const close = html`<div class="dlg-actions"><button class="btn text" @click=${() => this.close()}>${t.close}</button></div>`;
     if (!this.details) return html`<div class="dlg">${head}<div class="skeleton" style="height:160px"></div>${close}</div>`;
     const d = this.details, figures = FIGURES.filter((k) => r.metrics[k] != null);
