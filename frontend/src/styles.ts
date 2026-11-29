@@ -254,7 +254,6 @@ export const shared = css`
     .row .c-weight { grid-area:weight; } .row .c-fat { grid-area:fat; font-size:12px; color:var(--muted); }
     .row .c-note { grid-area:note; } .row .c-note:empty { display:none; }
     .row.head { display:none; } .row .lbl { display:inline; }
-    .header-add-label { display:none; }
     dialog { border-radius:24px; }
   }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }

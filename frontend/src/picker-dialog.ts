@@ -35,17 +35,20 @@ export class PickerDialog extends ModalDialog {
     const link = this.unlinkedIdentity(record);
     // Nothing is ticked for a recognised but unlinked weighing: it is neither a member's nor unconfirmed.
     const current = ctx.owner(record) || (record.pending ? "" : null), latest = ctx.latestWeights();
+    const distance = (pid: string) => latest[pid] == null ? Infinity : Math.abs(latest[pid] - record.weight_kg);
+    const people = Object.entries(ctx.people()).sort(([a], [b]) => distance(a) - distance(b));
     const choose = (pid: string) => (link ? ctx.actions.openForm(pid, this.weighingId, link) : this.pick(pid, current));
     const option = (pid: string, name: string, sub = "") => html`<button class="pick" aria-current=${String(pid === current)}
         @click=${() => choose(pid)}>
         ${pid ? html`<span class="avatar">${initial(name)}</span>` : html`<span class="avatar ghost">${icon("account")}</span>`}
         <span class="who">${name}${sub ? html`<div class="muted small">${sub}</div>` : nothing}</span>${pid === current ? icon("check") : nothing}</button>`;
-    const hint = link ? t.linkIdentityHint(ctx.xiaomiName(link.identity, link.name)) : record.ms3001_identity ? t.singleAssignmentHint : "";
+    const hint = link ? t.linkScope(ctx.unlinkedGroups.get(link.identity)?.count ?? 1) : record.ms3001_identity ? t.singleAssignmentHint : "";
     return html`<div class="dlg">
-      <div><h3 id="dialog-title">${t.reassign}</h3><p class="small">${ctx.when(record.measured_at)} · ${fmt("weight", record.weight_kg)}</p></div>
+      <div><h3 id="dialog-title">${link ? t.linkGroup : t.reassign}</h3><p class="small">${ctx.when(record.measured_at)} · ${fmt("weight", record.weight_kg)}</p></div>
       ${hint ? html`<p class="muted small">${hint}</p>` : nothing}
       <div class="picker">
-        ${Object.entries(ctx.people()).map(([pid, name]) => option(pid, name, latest[pid] != null ? fmt("weight", latest[pid]) : ""))}
+        ${people.map(([pid, name], index) => option(pid, name, latest[pid] != null
+          ? [fmt("weight", latest[pid]), index === 0 && distance(pid) <= 5 ? t.closest : ""].filter(Boolean).join(" · ") : ""))}
         ${link ? nothing : option("", t.unassigned)}
         ${ctx.admin ? html`<button class="pick" @click=${() => ctx.actions.openForm(null, this.weighingId, link || undefined)}>
           <span class="avatar ghost">${icon("plus")}</span><span class="who">${t.add}</span></button>` : nothing}

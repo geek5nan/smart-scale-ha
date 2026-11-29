@@ -45,6 +45,8 @@ Start with the capability in the table below. Read its baseline and the proposed
 
 | Capability owner | Proposed change | Priority |
 | --- | --- | --- |
+| [household-panel](specs/household-panel/spec.md) | [Organize panel navigation](changes/organize-panel-navigation/proposal.md) | Round 1, household acceptance |
+| [household-panel](specs/household-panel/spec.md) | [Simplify panel settings](changes/simplify-panel-settings/proposal.md) | Round 2, after navigation feedback |
 | [composition-reports](specs/composition-reports/spec.md) | [Limit adult report labels](changes/limit-adult-report-labels/proposal.md) | Beta follow-up |
 | [household-history](specs/household-history/spec.md) | [Page household history](changes/page-household-history/proposal.md) | Beta follow-up |
 | [household-history](specs/household-history/spec.md) | [Preserve explicit pending ownership](changes/preserve-explicit-pending/proposal.md) | Beta follow-up |

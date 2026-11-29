@@ -1,11 +1,12 @@
 // Smart Scale sidebar panel: household members, their trends, and weighings waiting for an owner.
 // Data comes from the smart_scale.list_measurements / assign_measurement / *_member actions.
-import { LitElement, html, nothing } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
 import { Ctx, type Actions } from "./context";
 import "./confirm-dialog";
 import "./details-dialog";
+import { scaleStatus } from "./scale-status";
 import { icon } from "./format";
 import "./history-list";
 import { languageOf, loadTexts } from "./i18n";
@@ -20,17 +21,46 @@ import type { Data, Hass, IdentityChoice, Texts } from "./types";
 
 type Dialog =
   | { kind: "details" | "picker"; id: string; token: number }
-  | { kind: "directory"; provider: string; action: string; token: number }
+  | { kind: "directory"; provider: string; action: string; entryId?:string; token: number }
   | { kind: "form"; weighingId?: string; choice?: IdentityChoice; memberId: string | null; token: number }
   | { kind: "confirm"; memberId: string; token: number };
 
 
 
+const views = ["overview", "history", "review","settings"] as const;
+type View = typeof views[number];
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 @customElement("smart-scale-panel")
 export class SmartScalePanel extends LitElement implements Actions {
-  static override styles = [tokens, shared];
+  static override styles = [tokens, shared, css`
+    main { gap:12px }
+    .view-tabs { display:flex; border-bottom:1px solid var(--divider-color); margin:0 }
+    .view-tabs {overflow-x:auto} .view-tabs button {white-space:nowrap;flex-shrink:0; background:transparent; color:inherit; border:0; padding:0 16px; min-height:44px; font:inherit; cursor:pointer }
+    .view-tabs [aria-selected=true] { color:var(--primary-color); box-shadow:inset 0 -3px var(--primary-color) }
+    .overview {display:grid;grid-template-columns:minmax(0,1fr) minmax(195px,24%);gap:var(--gap);align-items:start}
+    .overview:has(>section:only-child) {grid-template-columns:minmax(0,1fr)}
+    .devices {border-top:1px solid var(--line);padding:4px 12px}
+    .device {display:grid;gap:4px;padding:10px 0;overflow-wrap:anywhere}
+    .device + .device {border-top:1px solid var(--line)}
+    @media(max-width:900px){.overview {grid-template-columns:minmax(0,1fr)}}
+  `];
+  @state() private accessor view: View = "overview";
+
+  private selectTab(view: View) {
+    if(view !== "settings") this.settings=null;
+    this.view = view;
+    void this.updateComplete.then(() => this.shadowRoot?.querySelector<HTMLButtonElement>(`#tab-${view}`)?.focus());
+  }
+
+  private navigate(event: KeyboardEvent, index: number) {
+    const count = this.ctx?.admin ? views.length : views.length-1;
+    const next: Record<string, number> = { ArrowLeft: (index + count - 1) % count, ArrowRight: (index + 1) % count, Home: 0, End: count-1 };
+    if (!(event.key in next)) return;
+    event.preventDefault();
+    this.selectTab(views[next[event.key]]);
+  }
 
   @state() accessor data: Data | null = null;
   @state() accessor error = "";
@@ -49,7 +79,11 @@ export class SmartScalePanel extends LitElement implements Actions {
   /** Home Assistant sets this on every state change; only a new weighing or a new language matters here. */
   set hass(hass: Hass) {
     const first = !this._hass;
+    const oldStates = this._hass?.states;
+    const statusChanged = this.data?.scales?.some(scale =>
+      Object.values(scale.status || {}).some(id => id && oldStates?.[id]?.state !== hass.states[id]?.state));
     this._hass = hass;
+    if (this.view === "settings" || statusChanged) this.requestUpdate();   // the settings dialog shows live scale states
     const language = languageOf(hass.language);
     if (language !== this.language) {
       this.language = language;
@@ -174,11 +208,12 @@ export class SmartScalePanel extends LitElement implements Actions {
 
   // ---- rendering --------------------------------------------------------------------------
 
-  @state() private accessor settings: {token:number; importOnce:boolean} | null = null;
+  @state() private accessor settings: {token:number; importOnce:boolean; entryId?:string} | null = null;
 
-  private openSettings(importOnce = false) { this.settings = {token:++this.tokens, importOnce}; }
-  openDirectory(provider:string, action:string) {
-    this.dialog = {kind:"directory", provider, action, token:++this.tokens};
+  private openSettings(importOnce = false) { this.settings = {token:++this.tokens, importOnce}; this.selectTab("settings"); }
+  readDirectory(entryId:string) { this.dialog=null; this.selectTab("settings"); this.settings={token:++this.tokens,importOnce:true,entryId}; }
+  openDirectory(provider:string, action:string, entryId?:string) {
+    this.dialog = {kind:"directory", provider, action, entryId, token:++this.tokens};
   }
 
   private header() {
@@ -187,8 +222,6 @@ export class SmartScalePanel extends LitElement implements Actions {
       ${this.narrow ? html`<button class="iconbtn" aria-label="Menu"
         @click=${() => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }))}>${icon("menu")}</button>` : nothing}
       <h1>${t.title}</h1>
-      ${this.ctx?.admin ? html`<button class="btn tonal" @click=${()=>this.openSettings()}>${t.settings}</button>` : nothing}
-      ${this.ctx?.admin && Object.keys(this.ctx.people()).length ? html`<button class="btn tonal" @click=${() => this.openForm(null)}>${icon("plus")}<span class="header-add-label">${t.add}</span></button>` : nothing}
     </header>`;
   }
 
@@ -200,24 +233,41 @@ export class SmartScalePanel extends LitElement implements Actions {
     }
     if (!ctx) return html`<section><div class="members"><div class="skeleton"></div><div class="skeleton"></div></div></section>`;
     const people = Object.keys(ctx.people());
-    // Something to act on: an unconfirmed weighing, or (for admins) a scale identity no member is linked to.
-    const pending = people.length && ctx.data.measurements.some((r) => !r.ignored && (r.pending
-      || (ctx.admin && !ctx.owner(r) && !!r.ms3001_identity)));
+    const singles = ctx.pendingWeighings.length, groups = ctx.unlinkedGroups.size;
+    const scales = ctx.data.scales || [];
     const directoryButtons = ctx.admin ? [...ctx.identityProviders()].map(([provider, source]) => {
       const name = t.providers[provider] || source.label;
-      if (source.directory_action) return html`<button class="btn tonal" @click=${() => {
-        this.openDirectory(provider, source.directory_action!);
+      if (source.directory_action && ctx.sourcesFor(provider).length===1) return html`<button class="btn tonal" @click=${() => {
+        this.openDirectory(provider, source.directory_action!, source.config_entry_id);
       }}>${t.fromDirectory(name)}</button>`;
       return source.config_entry_id ? html`<button class="btn tonal" @click=${() => this.openSettings(true)}>${t.fromDirectory(name)}</button>` : nothing;
     }) : nothing;
-    return html`${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
-      <section><div class="section-head"><h2>${t.members}</h2>${people.length ? directoryButtons : nothing}</div>
+    return html`<nav role="tablist" class="view-tabs" aria-label=${t.title}>
+      ${views.filter(v=>v !== "settings" || ctx.admin).map((v,i) => html`<button role="tab" id="tab-${v}" aria-controls="view-${v}" aria-selected=${String(this.view === v)}
+        tabindex=${this.view === v ? 0 : -1} @keydown=${(e:KeyboardEvent) => this.navigate(e,i)} @click=${() => this.selectTab(v)}>${v === "settings" ? t.settings : t.views[v]}${v === "review" && singles + groups > 0 ? ` (${singles + groups})` : ""}</button>`)}
+      </nav>
+      <div role="tabpanel" id="view-overview" aria-labelledby="tab-overview" ?hidden=${this.view !== "overview"}>
+      <div class="overview">
+      <section><div class="section-head"><h2>${t.members}</h2></div>
         ${people.length ? html`<div class="members">${repeat(people, (pid) => pid, (pid) =>
             html`<ss-member-card .ctx=${ctx} personId=${pid}></ss-member-card>`)}</div>`
-          : html`<div class="card empty">${icon("account")}<b>${ctx.data.measurements.length ? t.recordsReady : t.noMembers}</b><span class="muted">${ctx.data.sources?.ms3001 && !ctx.data.measurements.length ? t.xiaomiFirstWeighing : ctx.data.measurements.at(-1)?.ms3001_identity ? t.linkFirstHint : t.noMembersHint}</span>
+          : html`<div class="card empty">${icon("account")}<b>${ctx.data.measurements.length ? t.recordsReady : t.noMembers}</b><span class="muted">${ctx.sourcesFor("xiaomi_mi_fitness").length > 0 && !ctx.data.measurements.length ? t.xiaomiFirstWeighing : ctx.data.measurements.at(-1)?.ms3001_identity ? t.linkFirstHint : t.noMembersHint}</span>
             ${ctx.admin ? html`<div class="member-actions"><button class="btn filled" @click=${() => this.openForm(null)}>${icon("plus")}${t.addFirst}</button>${directoryButtons}</div>` : nothing}</div>`}
       </section>
-      <section><ss-history-list .ctx=${ctx}></ss-history-list></section>`;
+      ${scales.length ? html`<aside><div class="section-head"><h2>${t.scaleStatusTitle}</h2>
+        ${ctx.admin ? html`<button class="btn text" @click=${() => this.openSettings()}>${t.manageDevices}</button>` : nothing}</div>
+        <div class="devices">${repeat(scales,s=>s.id,s=>html`<div class="device"><strong>${s.name}</strong>
+          <span class="small muted">${scaleStatus(ctx,this.hass,s)}</span></div>`)}</div></aside>` : nothing}
+      </div></div>
+      <div role="tabpanel" id="view-history" aria-labelledby="tab-history" ?hidden=${this.view !== "history"}>
+        ${this.view === "history" ? html`<ss-history-list .ctx=${ctx}></ss-history-list>` : nothing}</div>
+      <div role="tabpanel" id="view-review" aria-labelledby="tab-review" ?hidden=${this.view !== "review"}>
+        ${ctx.data.measurements.length >= 500 ? html`<p class="muted small">${t.queueRange}</p>` : nothing}
+        ${this.view !== "review" ? nothing : singles || groups || (ctx.admin && ctx.data.dismissed_identities?.length) ? html`<ss-pending-list .ctx=${ctx}></ss-pending-list>` : html`<p class="muted">${t.queueEmpty}</p>`}
+      </div>
+      ${ctx.admin ? html`<div role="tabpanel" id="view-settings" aria-labelledby="tab-settings" ?hidden=${this.view!=="settings"}>
+        ${this.view==="settings" ? html`<ss-settings-page .ctx=${ctx} .hass=${this._hass}
+          .initialEntry=${this.settings?.entryId || ""} .shortcut=${!!this.settings} .initialTab=${this.settings?.importOnce?"members":"devices"} .importOnce=${!!this.settings?.importOnce}></ss-settings-page>` : nothing}</div>` : nothing}`;
   }
 
   private dialogs() {
@@ -226,7 +276,7 @@ export class SmartScalePanel extends LitElement implements Actions {
     switch (d.kind) {
       case "details": return html`<ss-details-dialog .ctx=${ctx} .token=${d.token} weighingId=${d.id}></ss-details-dialog>`;
       case "picker": return html`<ss-picker-dialog .ctx=${ctx} .token=${d.token} weighingId=${d.id}></ss-picker-dialog>`;
-      case "directory": return html`<ss-directory-dialog .ctx=${ctx} .token=${d.token} provider=${d.provider} action=${d.action}></ss-directory-dialog>`;
+      case "directory": return html`<ss-directory-dialog .ctx=${ctx} .token=${d.token} provider=${d.provider} action=${d.action} .entryId=${d.entryId}></ss-directory-dialog>`;
       case "form": return html`<ss-member-form .choice=${d.choice} weighingId=${d.weighingId || ""} .ctx=${ctx} .token=${d.token} memberId=${d.memberId || ""}></ss-member-form>`;
       case "confirm": return html`<ss-confirm-dialog .ctx=${ctx} .token=${d.token} memberId=${d.memberId}></ss-confirm-dialog>`;
     }
@@ -235,8 +285,7 @@ export class SmartScalePanel extends LitElement implements Actions {
   protected override render() {
     if (!this.texts) return nothing;
     // Keyed by token: a new dialog is a new element, so it opens itself and starts from scratch.
-    return html`${this.header()}<main>${this.body()}</main>${this.settings && this.ctx?.admin ? html`<ss-settings-dialog .ctx=${this.ctx} .token=${this.settings.token}
-      .initialTab=${this.settings.importOnce ? "data" : "devices"} .importOnce=${this.settings.importOnce}></ss-settings-dialog>` : nothing}${repeat(this.dialog ? [this.dialog] : [], (d) => d.token, () => this.dialogs())}`;
+    return html`${this.header()}<main>${this.body()}</main>${repeat(this.dialog ? [this.dialog] : [], (d) => d.token, () => this.dialogs())}`;
   }
 }
 
