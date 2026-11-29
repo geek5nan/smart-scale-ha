@@ -38,6 +38,15 @@ Adding either supported brand SHALL initialize exactly one household entry with 
 - **WHEN** both brand entries initialize together
 - **THEN** a single household owns the actions and member devices.
 
+### Requirement: Household panel settings
+
+Administrators SHALL be able to open one settings dialog from the household panel with tabs for devices, data sources and household members. Switching tabs SHALL preserve unsaved source choices. Opening settings or changing tabs SHALL NOT submit settings or start a cloud login.
+
+#### Scenario: Local-only household
+
+- **WHEN** an administrator opens settings without a Xiaomi scale
+- **THEN** the device and member tabs remain available and the data tab explains that there are no adjustable sources.
+
 ## Verification
 
 [test_smart_scale_integration.py](../../../tests/test_smart_scale_integration.py)

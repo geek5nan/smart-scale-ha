@@ -22,11 +22,6 @@ export const shared = css`
   header h1 { flex:1; margin:0; font-size:20px; font-weight:400; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   header .iconbtn { color:inherit; }
   main { max-width:1180px; margin:0 auto; padding:var(--gap) var(--gap) 48px; display:flex; flex-direction:column; gap:28px; }
-  #scale-settings { position:fixed; inset:var(--header-height, 56px) 12px auto auto; margin:0;
-    max-width:calc(100% - 24px); padding:6px; background:var(--surface); color:var(--primary-text-color);
-    border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 4px 14px rgba(0,0,0,.22); }
-  #scale-settings button, #scale-settings a { display:block; padding:12px; color:inherit; text-decoration:none; }
-  #scale-settings a:hover, #scale-settings a:focus-visible { background:var(--tint); }
   .member-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:8px; }
   a.btn { text-decoration:none; }
   .section-head { display:flex; align-items:center; gap:12px; margin:0 4px 12px; min-height:32px; }

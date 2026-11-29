@@ -290,7 +290,14 @@
     },
     "settingsFallback": "Continue by reconfiguring the scale in HA integration settings.",
     "signInXiaomi": "Sign in to Xiaomi",
-    "scanForSettings": "Scan with WeChat or Xiaomi Home, confirm, then return here."
+    "scanForSettings": "Scan with WeChat or Xiaomi Home, confirm, then return here.",
+    "settingsTabs": {
+      "devices": "Devices",
+      "data": "Data sources",
+      "members": "Members"
+    },
+    "addScale": "Add scale",
+    "noSourceSettings": "The configured scales have no adjustable data sources."
   },
   "params": {
     "weight": "Weight",

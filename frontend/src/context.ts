@@ -6,6 +6,7 @@ export interface Actions {
   load(retries?: number): Promise<void>;
   assign(id: string, personId: string | null): Promise<void>;
   ignore(id: string, ignored: boolean): Promise<void>;
+  openDirectory(provider:string, action:string): void;
   openDetails(id: string): void;
   openPicker(id: string): void;
   openForm(memberId: string | null, weighingId?: string, choice?: IdentityChoice): void;

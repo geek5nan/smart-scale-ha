@@ -1,6 +1,6 @@
-import {css, html, nothing} from "lit";
+import {LitElement, css, html, nothing} from "lit";
 import {customElement, property, state} from "lit/decorators.js";
-import {ModalDialog} from "./widgets";
+import type {Ctx} from "./context";
 import {shared} from "./styles";
 
 interface Flow {
@@ -17,22 +17,25 @@ const fields = ["ble_enabled", "cloud_enabled", "upload_to_mi_fitness", "read_di
 type Field = typeof fields[number];
 
 @customElement("ss-source-settings")
-export class SourceSettings extends ModalDialog {
+export class SourceSettings extends LitElement {
   static override styles = [shared, css`
     .dlg label { display:flex; align-items:center; gap:10px; padding:8px 0; }
     .dlg input { accent-color:var(--primary-color); }
   `];
+  @property({attribute:false}) accessor ctx!: Ctx;
   @property() accessor entryId = "";
   @property({type:Boolean}) accessor importOnce = false;
   @state() accessor flow: Flow | undefined = undefined;
   @state() accessor values: Partial<Record<Field, boolean>> = {};
   @state() accessor busy = true;
   @state() accessor failure = "";
+  private applied = false;
   private flowId = "";
   private timer?: number;
-  protected override firstUpdated() {
-    super.firstUpdated();
-    void this.run(async () => {
+  protected override firstUpdated() { this.start(); }
+  private start() {
+
+    return this.run(async () => {
       const start = await this.ctx.hass.callApi<Flow>("POST", api, {handler:"smart_scale", entry_id:this.entryId});
       this.flowId = start.flow_id;
       if (!this.isConnected) { await this.cancelFlow(); return; }
@@ -41,7 +44,7 @@ export class SourceSettings extends ModalDialog {
       if (!fields.every(key => form.data_schema?.some(f => f.name === key)))
         throw Error(this.ctx.t.settingsFallback);
       this.values = Object.fromEntries(form.data_schema!.map(f => [f.name, !!f.default]));
-      if (this.importOnce) this.values.read_directory_once = true;
+      if (this.importOnce && !this.applied) this.values.read_directory_once = true;
       await this.accept(form);
     });
   }
@@ -60,9 +63,11 @@ export class SourceSettings extends ModalDialog {
     this.flow = flow;
     if (flow.type === "abort" && flow.reason === "reconfigure_successful") {
       this.flowId = "";
+      this.applied = true;
       this.ctx.actions.toast(this.ctx.t.saved);
       await this.ctx.actions.load(8);
-      this.close();
+      this.flow = undefined;
+      if (this.isConnected) await this.start();
     } else if (flow.type === "progress" || flow.type === "progress_done") {
       this.timer = window.setTimeout(() => void this.run(async () => this.accept(await this.next())), 1500);
     } else if (flow.step_id !== "sources" && flow.step_id !== "login_method") {
@@ -79,9 +84,13 @@ export class SourceSettings extends ModalDialog {
     clearTimeout(this.timer);
     void this.cancelFlow();
   }
-  protected body() {
+  selectImport() { this.values = {...this.values, read_directory_once:true}; }
+  protected override updated(changed: Map<PropertyKey, unknown>) {
+    if (changed.has("importOnce") && this.importOnce) this.values = {...this.values, read_directory_once:true};
+  }
+  protected override render() {
     const t = this.ctx.t, flow = this.flow;
-    return html`<div class="dlg"><h3>${t.sourceSettings}</h3>
+    return html`<div class="dlg" style="padding:0">
       ${flow?.step_id === "sources" ? html`
         ${fields.map(key => html`<label><input type="checkbox" .checked=${!!this.values[key]}
           ?disabled=${this.busy || (key === "upload_to_mi_fitness" && !this.values.cloud_enabled)}
@@ -95,6 +104,6 @@ export class SourceSettings extends ModalDialog {
       ${flow?.description_placeholders?.image ? html`<img style="width:min(240px,100%);align-self:center" alt=${t.signInXiaomi} src=${flow.description_placeholders.image}>
         <p>${t.scanForSettings}</p>` : nothing}
       ${this.failure ? html`<p class="form-error">${this.failure}</p><a href=${"/config/integrations/integration/smart_scale#config_entry="+encodeURIComponent(this.entryId)}>${t.integrationSettings}</a>` : nothing}
-      <div class="dlg-actions"><button class="btn text" @click=${() => this.close()}>${t.cancel}</button></div></div>`;
+      </div>`;
   }
 }
