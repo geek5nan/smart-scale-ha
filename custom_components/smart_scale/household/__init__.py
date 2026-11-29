@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from homeassistant.helpers.service import async_register_admin_service
 
 from .. import i18n
-from ..const import DOMAIN, EVENT_WEIGHING
+from ..const import DOMAIN, EVENT_WEIGHING, MODEL_HOUSEHOLD, model
 from ..errors import error
 from ..core import bodycomp, measurements as measurements_mod, people as people_mod, timeline
 
@@ -19,7 +19,7 @@ _LOGGER = logging.getLogger(__name__)
 PANEL_PATH = "smart-scale"
 STATIC_URL = "/smart_scale_static"
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
-SERVICES = ("list_measurements", "get_measurement", "assign_measurement", "ignore_measurement", "add_member", "update_member", "remove_member")
+SERVICES = ("list_measurements", "get_measurement", "assign_measurement", "ignore_measurement", "add_member", "update_member", "remove_member", "link_member_identity")
 MEMBER_FIELDS = {
     vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1)),
     vol.Required("sex"): vol.In(["male", "female"]),
@@ -27,6 +27,7 @@ MEMBER_FIELDS = {
     vol.Optional("birth_month"): vol.Any(None, vol.Coerce(int)),
     vol.Required("height_cm"): vol.Coerce(float),
     vol.Optional("reference_weight_kg"): vol.Any(None, vol.Coerce(float)),
+    vol.Optional("identity_links"): {vol.All(str, vol.Match(r"^[a-z][a-z0-9_]*$")): vol.Any(None, vol.All(str, vol.Strip, vol.Length(min=1)))},
     vol.Optional("ms3001_person"): vol.Any(None, str),
 }
 
@@ -79,6 +80,18 @@ async def register_panel(hass, entry):
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_PATH, warn_if_unknown=False))
 
 
+def scale_devices(hass):
+    """Device settings destinations, including sleeping scales and excluding household profiles."""
+    registry = dr.async_get(hass)
+    devices = {}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if model(entry) == MODEL_HOUSEHOLD:
+            continue
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            devices[device.id] = {"id": device.id, "name": device.name_by_user or device.name or entry.title}
+    return sorted(devices.values(), key=lambda item: (item["name"].casefold(), item["id"]))
+
+
 def register_services(hass, people, store, announcer):
     def marked(weighing):
         return {**weighing, "ignored": weighing["pending"] and weighing["id"] in store.ignored}
@@ -94,7 +107,7 @@ def register_services(hass, people, store, announcer):
         return {"measurements": rows[-call.data["limit"]:],
                 "people": people.choices(),
                 "members": {pid: dict(p) for pid, p in people.people.items()},
-                "sources": sources}
+                "sources": sources, "scales": scale_devices(hass)}
 
     async def assign_measurement(call):
         weighing_id = call.data["measurement_id"]
@@ -244,9 +257,16 @@ def member_data(people, call, member_id=None):
         data = people_mod.clean({**call.data, "male": call.data["sex"] == "male"})
     except ValueError as exc:
         raise error("invalid_profile") from exc
-    if "ms3001_person" not in call.data and member_id:
-        # Callers that do not know about the link keep it.
-        data["ms3001_person"] = (people.get(member_id) or {}).get("ms3001_person")
+    links = people_mod.identity_links(people.get(member_id) or {})
+    patch = dict(call.data.get("identity_links", {}))
+    if "ms3001_person" in call.data:
+        patch.setdefault("xiaomi_mi_fitness", (call.data["ms3001_person"] or "").strip() or None)
+    for provider, identity in patch.items():
+        if identity:
+            links[provider] = identity
+        else:
+            links.pop(provider, None)
+    data["identity_links"] = links
     if (other := people_mod.link_conflict(people, data, member_id)) is not None:
         raise error("linked_elsewhere", name=other)
     return call.data["name"], data
@@ -274,6 +294,27 @@ def register_member_services(hass, entry, people):
         await people.async_update(member_id, name, data)
         changed()
         return {"member_id": member_id}
+
+    async def link_member_identity(call):
+        member_id = known(call.data["member_id"])
+        member = people.get(member_id)
+        provider, identity = call.data["provider"], call.data["identity"]
+        links = people_mod.identity_links(member)
+        if provider in links:
+            if links[provider] == identity:
+                return
+            raise error("provider_already_linked")
+        links[provider] = identity
+        if (other := people_mod.link_conflict(people, {"identity_links": links}, member_id)) is not None:
+            raise error("linked_elsewhere", name=other)
+        member.pop("ms3001_person", None)
+        await people.async_update(member_id, member["name"], {**member, "identity_links": links})
+        changed()
+
+    async_register_admin_service(hass, DOMAIN, "link_member_identity", link_member_identity, vol.Schema({
+        vol.Required("member_id"): str, vol.Required("provider"): vol.All(str, vol.Match(r"^[a-z][a-z0-9_]*$")),
+        vol.Required("identity"): vol.All(str, vol.Strip, vol.Length(min=1)),
+    }))
 
     async def remove_member(call):
         await people.async_remove(known(call.data["member_id"]))

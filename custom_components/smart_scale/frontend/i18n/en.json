@@ -32,8 +32,14 @@
     "diff": "{0} kg off",
     "sinceLast": "since last",
     "nobody": "No weighings yet",
+    "recordsReady": "Weighing history is ready",
+    "linkFirstHint": "Who weighed in? Add a household member and link the Xiaomi identity from the weighing in their profile.",
+    "suggestIdentity": "Latest weighing: {0}, {1}, identified as {2}. If this is the person you are adding, select this identity and save.",
+    "useLatestWeight": "Use the latest reading ({0}) as reference weight",
+    "useIdentity": "Use this Xiaomi identity",
     "noMembers": "No household members yet",
-    "noMembersHint": "Once members are added, weighings are matched by weight.",
+    "xiaomiFirstWeighing": "Your Xiaomi scale has been added. For Bluetooth readings, fully close Mi Fitness on your phone before stepping on the scale. Your weighing will appear in the history below. For personal history, add a household member and link the Xiaomi identity from their report.",
+    "noMembersHint": "Add a household member to see their personal weighing history.",
     "addFirst": "Add the first member",
     "noHistory": "No weighings match",
     "trendEmpty": "The trend appears after the next weighing",
@@ -50,7 +56,7 @@
       "tabReport": "Report",
       "tabData": "Data",
       "score": "Body score",
-      "points": "",
+      "points": "/ 100",
       "ranges": "Figures and reference ranges",
       "bodyType": "Body type",
       "segments": "Segments",
@@ -58,10 +64,9 @@
       "muscle": "Muscle",
       "controls": "Suggested changes",
       "assessment": "Assessment",
-      "attention": "Worth a look: {0}",
+      "attention": "Outside the reference range: {0}",
       "allGood": "Every figure is within its reference range",
-      "needProfile": "Link the weighing to a household member to see the ranges that depend on sex",
-      "note": "Ranges: BMI per the Chinese adult standard (WS/T 428); appendicular muscle index per AWGS 2019; heart rate 60–100 bpm; body fat, water, protein, bone and visceral fat use common reference values, not split by age. They may differ slightly from the scale's app. For reference only, not medical advice.",
+      "note": "Ranges: BMI per the Chinese adult standard (WS/T 428); appendicular muscle index per AWGS 2019; heart rate 60–100 bpm; body fat, water, protein, bone and visceral fat use common reference values, not split by age. They may differ slightly from the scale's app.",
       "lose": "−{0} kg",
       "gain": "+{0} kg",
       "keep": "Keep",
@@ -150,7 +155,10 @@
         "recommended_calories_intake": "Recommended intake",
         "muscle": "Muscle mass"
       },
-      "years": "y"
+      "years": "y",
+      "disclaimer": "For reference only, not medical advice.",
+      "claimFirst": "No one has claimed this weighing yet. Choose who stood on the scale to see a report with ranges for their sex and age.",
+      "chooseOwner": "Choose who weighed"
     },
     "details": "Weighing details",
     "showDetails": "Details",
@@ -209,6 +217,8 @@
     "remove": "Remove member",
     "undo": "Undo",
     "retry": "Retry",
+    "singleAssignmentHint": "Choosing someone assigns this weighing only. To match future weighings, link their Xiaomi identity in the household member’s profile.",
+    "linkXiaomiMember": "Link Xiaomi member",
     "reassign": "This weighing belongs to",
     "assigned": "Assigned to {0}",
     "unassignedToast": "Moved back to pending",
@@ -230,9 +240,9 @@
       "referenceHint": "Recognises them before their first weighing; after that the latest weighing counts",
       "ms3001_person": "Xiaomi 8-electrode scale member",
       "noLink": "Not linked",
-      "noLinkChoices": "No Mi Fitness members yet. Turn on “Sync with Mi Fitness” under Reconfigure > Data sources on the Xiaomi entry and they will be listed here."
+      "noLinkChoices": "No Xiaomi identities are available yet. Take a body composition measurement that the scale attributes to a member, then return here to link it. Mi Fitness sync can also supply the member list.",
+      "monthOptional": "Birth month (optional)"
     },
-    "month": "Invalid Date",
     "age": "{0} y",
     "male": "Male",
     "female": "Female",
@@ -250,7 +260,56 @@
       "bone_mass": "Bone mass",
       "body_water": "Body water",
       "basal_metabolism": "Basal metabolism"
-    }
+    },
+    "providers": {
+      "xiaomi_mi_fitness": "Mi Fitness"
+    },
+    "fromDirectory": "Add or link from {0}",
+    "directoryOffline": "Under Reconfigure → Weighing data and member import, select “Read {0} members once” to import members.",
+    "pickCloud": "Choose a cloud member",
+    "pickLocal": "Choose a household member or create one.",
+    "emptyDirectory": "The device member directory is empty.",
+    "linked": "Already linked",
+    "loadingDirectory": "Loading…",
+    "accountOwner": "Account owner",
+    "linkTo": "Link to {0}",
+    "birthYearLabel": "Birth year",
+    "settings": "Settings",
+    "integrationSettings": "Smart Scale settings",
+    "deviceSettings": "{0} settings",
+    "configureDirectory": "Set up member import from {0}",
+    "sourceSettings": "Weighing data and member import",
+    "sourceFields": {
+      "ble_enabled": "Read over Bluetooth",
+      "cloud_enabled": "Sync with Mi Fitness",
+      "upload_to_mi_fitness": "Upload to Mi Fitness",
+      "read_directory_once": "Read Mi Fitness members once"
+    },
+    "sourceErrors": {
+      "no_source": "Pick at least one: Bluetooth or Mi Fitness sync.",
+      "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
+    },
+    "settingsFallback": "Continue by reconfiguring the scale in HA integration settings.",
+    "signInXiaomi": "Sign in to Xiaomi",
+    "scanForSettings": "Scan with WeChat or Xiaomi Home, confirm, then return here.",
+    "settingsTabs": {
+      "devices": "Devices",
+      "data": "Data sources",
+      "members": "Members"
+    },
+    "addScale": "Add scale",
+    "noSourceSettings": "The configured scales have no adjustable data sources.",
+    "sourceHints": {
+      "ble_enabled": "Read weight and impedance a few seconds after someone steps on, through a Bluetooth proxy near the scale. No cloud involved.",
+      "cloud_enabled": "Every 30 minutes, fill in weighings Bluetooth missed from Mi Fitness. Keeps a Xiaomi sign-in.",
+      "upload_to_mi_fitness": "Send weighings only Home Assistant received to Mi Fitness, so the phone app stays complete. Needs Mi Fitness sync.",
+      "read_directory_once": "Import the Mi Fitness member list once to add or link household members, without keeping sync on."
+    },
+    "importTitle": "Import members from Mi Fitness",
+    "importIntro": "Home Assistant reads the member list from your Xiaomi account once, so you can add or link household members. If it is not signed in to Xiaomi yet, you will scan a QR code with WeChat or Xiaomi Home. Your sync settings stay as they are.",
+    "importStart": "Read members",
+    "importBack": "Other data source settings",
+    "saveAndRead": "Save and read members"
   },
   "params": {
     "weight": "Weight",

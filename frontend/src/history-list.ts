@@ -33,13 +33,18 @@ export class HistoryList extends LitElement {
       <div class="card rows">
         ${rows.length ? repeat(rows.slice(0, this.shown), (r) => r.id, (r) => {
           const pid = ctx.owner(r);
+          const ownerName = pid ? people[pid] : r.pending ? t.unassigned
+            : `${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}`;
           return html`<div class="row">
             <span class="c-when num">${ctx.when(r.measured_at)}</span>
-            <span class="c-owner"><button class="owner" @click=${() => ctx.actions.openPicker(r.id)}>
+            <span class="c-owner"><button class="owner" title=${ownerName} @click=${() => ctx.actions.openPicker(r.id)}>
               ${pid ? html`<span class="avatar sm">${initial(people[pid])}</span><span>${people[pid]}</span>`
                 : r.pending ? html`<span class="avatar sm ghost">?</span><span class="muted">${t.unassigned}</span>`
-                : html`<span class="avatar sm ghost">${initial(r.person_name)}</span><span class="muted">${r.person_name || ""} · ${t.unlinked}</span>`}
-            </button></span>
+                : html`<span class="avatar sm ghost">${initial(ctx.xiaomiName(r.ms3001_identity, r.person_name || ""))}</span><span class="muted">${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}</span>`}
+            </button>
+              ${pid && ctx.admin && r.ms3001_identity && !ctx.member(pid)?.identity_links?.xiaomi_mi_fitness
+                ? html`<button class="btn text" @click=${() => ctx.actions.openForm(pid)}>${t.linkXiaomiMember}</button>` : nothing}
+            </span>
             <span class="c-source"><span class="badge">${ctx.sourceLabel(r)}</span></span>
             <span class="c-weight num right">${fmt("weight", r.weight_kg)}</span>
             <span class="c-fat num right">${r.metrics.body_fat != null ? fmt("body_fat", r.metrics.body_fat) : ""}</span>

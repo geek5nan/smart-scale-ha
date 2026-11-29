@@ -18,6 +18,7 @@ from ... import i18n
 from ...const import DOMAIN
 from ...errors import error
 from ...core import people as people_mod
+from .directory import ACTION as DIRECTORY_ACTION
 from . import composition
 from .ble_history import history_rows, positive_id
 from .history import DOMAIN as HISTORY
@@ -172,7 +173,7 @@ def _resolve(hass, people, key, record, persons, link, assigned):
 def provider(hass):
     def weighings(people):
         persons, names = directory(hass)
-        link, assigned = people.linked("ms3001_person"), _assignments(hass)
+        link, assigned = people.linked("xiaomi_mi_fitness"), _assignments(hass)
         result = []
         for key, record in rows(hass):
             row, detail = record["row"], record.get("detail", {})
@@ -235,14 +236,17 @@ def _snake(name: str) -> str:
     return "".join("_" + c.lower() if c.isupper() else c for c in name)
 
 
-def info(hass) -> dict:
+def info(hass, entry_id: str) -> dict:
     """For the panel: the scale members to link to, and whether pending weighings are claimed in Mi Fitness."""
     persons, names = directory(hass)
     choices = {ident: name or label(hass, ident) for ident, name in names.items()}
     for _, record in rows(hass):
         if (ident := record_identity(record, persons)) and ident not in choices:
             choices[ident] = label(hass, ident)
-    return {"label": "Xiaomi 8-electrode", "link_field": "ms3001_person", "link_choices": choices, "claim": claimable(hass)}
+    return {"label": "Xiaomi 8-electrode", "identity_provider": "xiaomi_mi_fitness",
+            "config_entry_id": entry_id,
+            "directory_action": DIRECTORY_ACTION if hass.services.has_service(DOMAIN, DIRECTORY_ACTION) else None, "link_choices": choices,
+            "unnamed_identities": [ident for ident in choices if not names.get(ident)], "claim": claimable(hass)}
 
 
 async def claim(hass, call, weighing_id: str, person_id, member: dict | None):
@@ -271,9 +275,10 @@ async def claim(hass, call, weighing_id: str, person_id, member: dict | None):
 async def _sync_to_mi_fitness(hass, context, key, record, member, persons):
     """Claim the weighing in Mi Fitness for the member (or upload it, if only HA read it). Best effort."""
     try:
-        if not member.get("ms3001_person"):
+        identity_link = people_mod.identity_links(member).get("xiaomi_mi_fitness")
+        if not identity_link:
             raise error("member_not_linked", name=member["name"])
-        mi_person = next((pid for pid, ident in persons.items() if ident == member["ms3001_person"]), None)
+        mi_person = next((pid for pid, ident in persons.items() if ident == identity_link), None)
         if mi_person is None:
             raise error("member_not_in_mi_fitness", name=member["name"])
         detail = record.get("detail", {})

@@ -25,17 +25,16 @@
         }
       },
       "reconfigure": {
-        "title": "小米八电极体脂秤",
-        "description": "要修改什么？",
+        "title": "Manage this Xiaomi scale",
+        "description": "[Open the Body scale panel](/smart-scale) and choose Settings to manage weighing data and member import.\n\nTo add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
-          "sources": "数据来源（蓝牙、小米运动健康、上传）",
-          "mi_account": "从小米账号重新取得蓝牙密钥",
-          "manual": "手动填写蓝牙密钥"
+          "sources": "Weighing data and member import",
+          "update_binding": "Update this scale’s Bluetooth key"
         }
       },
       "afu_confirm": {
         "title": "蚂蚁阿福 × 沃莱 A1 体脂秤",
-        "description": "HA 会通过蓝牙连接这台秤。添加后在侧边栏“体脂秤”面板里登记家庭成员：HA 按体重认出是谁，把这个人的资料写给秤去测阻抗，再算出体脂率等。"
+        "description": "HA 会通过蓝牙连接这台秤。添加后在侧边栏“体脂秤”面板里登记家庭成员：HA 按体重认出是谁，把这个人的资料写给秤去测阻抗，再算出体脂率等。\n\n添加完成后，从 HA 侧边栏打开「体脂秤」查看记录、添加成员。"
       },
       "choose_scale": {
         "title": "选择秤",
@@ -45,14 +44,15 @@
         }
       },
       "login_method": {
-        "title": "登录小米运动健康",
+        "title": "登录绑定这台秤的小米账号",
+        "description": "首次使用请先在小米运动健康里绑定这台秤，再用同一账号登录。扫码可用微信或米家。",
         "menu_options": {
-          "qr": "米家 App 扫码登录（推荐）",
+          "qr": "扫码登录（微信或米家）",
           "login": "账号密码登录"
         }
       },
       "qr": {
-        "title": "用米家 App 扫码登录"
+        "title": "扫码登录小米账号"
       },
       "retry_directory": {
         "title": "重新读取绑定目录",
@@ -74,17 +74,19 @@
         }
       },
       "sources": {
-        "title": "数据从哪里来",
-        "description": "至少选一项。两项都开时，蓝牙负责实时，运动健康负责补漏。",
+        "title": "Weighing data and member import",
+        "description": "Choose how Home Assistant receives weighings from this scale. Enable Bluetooth, Mi Fitness sync, or both.",
         "data": {
           "ble_enabled": "蓝牙直读",
           "cloud_enabled": "同步小米运动健康",
-          "upload_to_mi_fitness": "上传到小米运动健康"
+          "upload_to_mi_fitness": "上传到小米运动健康",
+          "read_directory_once": "Read Mi Fitness members once"
         },
         "data_description": {
           "ble_enabled": "上秤几秒后由 HA 直接读到体重和阻抗，不经过云端。需要秤附近有 HA 的蓝牙适配器或 ESPHome 蓝牙代理。",
           "cloud_enabled": "每 30 分钟从小米运动健康补回蓝牙没收到的称重（秤通过 Wi-Fi 上传的）。在 HA 里指定称重属于谁时，也会尽量同步到运动健康。需要保存小米登录。",
-          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。"
+          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。",
+          "read_directory_once": "Keep names, identities and available birth month/year, sex and height in HA for optional linking. Works with Bluetooth only."
         }
       },
       "manual": {
@@ -106,6 +108,14 @@
         "data": {
           "address": "秤"
         }
+      },
+      "update_binding": {
+        "title": "Update this scale’s Bluetooth key",
+        "description": "Choose how to get the key for this scale.",
+        "menu_options": {
+          "mi_account": "Get it from the Xiaomi account linked to this scale",
+          "manual": "Enter an existing Bluetooth key"
+        }
       }
     },
     "error": {
@@ -122,10 +132,12 @@
       "qr_expired": "二维码已过期或扫码被取消，请重新获取",
       "expired_pass": "小米账号登录已失效，请重新登录",
       "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
-      "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。"
+      "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。",
+      "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
     },
     "abort": {
       "already_configured": "已配置此集成",
+      "reconfigure_successful": "小米秤配置已更新，可以回到体脂秤面板。",
       "reauth_successful": "已重新授权运动健康",
       "afu_no_options": "阿福秤没有需要设置的选项。",
       "no_owned_scales": "这个小米账号下没有它亲自绑定的小米八电极体脂秤（XMTZC01YM）。请用当初在小米运动健康里绑定这台秤的账号登录。",
@@ -135,7 +147,10 @@
       "afu_added": "已把这台阿福秤加到“蚂蚁阿福 × 沃莱”下。"
     },
     "progress": {
-      "qr_scan": "用米家 App 的「扫一扫」扫描下方二维码并在手机上确认登录。确认后这里会自动继续，无需点击。\n\n![小米登录二维码]({image})\n\n二维码约 5 分钟内有效。二维码显示不出来时，可[在新窗口打开登录页]({link})。"
+      "qr_scan": "用微信或米家扫一扫，在手机上确认小米账号登录。确认后请回到当前 HA 窗口。如果微信停在「小米用户中心」，可以直接关闭该页。HA 收到确认后会自动继续。\n\n![小米登录二维码]({image})\n\n二维码约 5 分钟内有效。二维码显示不出来时，可[在新窗口打开登录页]({link})。"
+    },
+    "create_entry": {
+      "scale_ready": "[Open Body scale](/smart-scale) to see weighings or add household members."
     }
   },
   "entity": {
@@ -230,6 +245,9 @@
     },
     "linked_elsewhere": {
       "message": "这个小米八电极秤成员已关联给 {name}。"
+    },
+    "provider_already_linked": {
+      "message": "This member already has an identity on this platform. Review it in their profile."
     }
   },
   "services": {
@@ -436,6 +454,14 @@
           "name": "成员 ID"
         }
       }
+    },
+    "list_xiaomi_household_identities": {
+      "name": "List linkable Mi Fitness members",
+      "description": "Read the account owner and virtual members available for household linking."
+    },
+    "link_member_identity": {
+      "name": "Link a member identity",
+      "description": "Link a platform identity to an existing household member."
     }
   },
   "device_automation": {

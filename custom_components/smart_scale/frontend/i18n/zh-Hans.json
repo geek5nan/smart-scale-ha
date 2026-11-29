@@ -32,8 +32,14 @@
     "diff": "差 {0} kg",
     "sinceLast": "较上次",
     "nobody": "还没有称重",
+    "recordsReady": "已收到称重记录",
+    "linkFirstHint": "这次称重属于谁？添加家庭成员后，可以在表单中关联秤识别的小米身份。",
+    "suggestIdentity": "最近一次称重：{0}，{1}，秤识别为「{2}」。如果是这位成员本人，可选用该身份，保存后生效。",
+    "useLatestWeight": "使用最近读数 {0} 作为参考体重",
+    "useIdentity": "选用这个小米身份",
     "noMembers": "还没有家庭成员",
-    "noMembersHint": "添加成员后，称重会按体重自动归属。",
+    "xiaomiFirstWeighing": "小米秤已添加。用蓝牙直读前，请先彻底退出手机上的小米运动健康，再上秤。称完可在下方历史里查看记录。想看个人历史时，添加家庭成员并关联报告里的小米身份即可。",
+    "noMembersHint": "添加家庭成员，用于查看每个人的称重历史。",
     "addFirst": "添加第一位成员",
     "noHistory": "没有符合条件的称重",
     "trendEmpty": "再称一次后显示趋势",
@@ -50,7 +56,7 @@
       "tabReport": "报告",
       "tabData": "数据",
       "score": "身体评分",
-      "points": "分",
+      "points": "/ 100",
       "ranges": "指标与参考范围",
       "bodyType": "体型",
       "segments": "节段分析",
@@ -58,10 +64,9 @@
       "muscle": "肌肉",
       "controls": "控制建议",
       "assessment": "评估",
-      "attention": "需要关注：{0}",
+      "attention": "超出参考范围：{0}",
       "allGood": "各项指标都在参考范围内",
-      "needProfile": "关联到家庭成员后，可按性别显示体脂率、体水分等参考范围",
-      "note": "参考范围：BMI 按中国成人标准（WS/T 428）；四肢骨骼肌指数按 AWGS 2019；心率 60–100 次/分；体脂率、体水分、蛋白质、骨量、内脏脂肪为常用参考值，未按年龄细分。分段可能与秤或 App 略有不同，仅供参考，不作医疗依据。",
+      "note": "参考范围：BMI 按中国成人标准（WS/T 428）；四肢骨骼肌指数按 AWGS 2019；心率 60–100 次/分；体脂率、体水分、蛋白质、骨量、内脏脂肪为常用参考值，未按年龄细分。分段可能与秤或 App 略有不同。",
       "lose": "减 {0} kg",
       "gain": "增 {0} kg",
       "keep": "保持",
@@ -150,7 +155,10 @@
         "recommended_calories_intake": "建议热量摄入",
         "muscle": "肌肉量"
       },
-      "years": "岁"
+      "years": "岁",
+      "disclaimer": "仅供参考，不作医疗依据。",
+      "claimFirst": "这次称重还没有归属。选择是谁称的，就能看到按其性别和年龄给出的报告。",
+      "chooseOwner": "选择是谁称的"
     },
     "details": "称重详情",
     "showDetails": "查看详情",
@@ -209,6 +217,8 @@
     "remove": "删除成员",
     "undo": "撤销",
     "retry": "重试",
+    "singleAssignmentHint": "选择成员仅更改本次称重的归属。要让同一小米身份的称重自动归档，请在成员资料中关联小米身份。",
+    "linkXiaomiMember": "关联小米成员",
     "reassign": "这次称重属于",
     "assigned": "已归属给 {0}",
     "unassignedToast": "已改为待确认",
@@ -230,9 +240,9 @@
       "referenceHint": "首次称重前用来自动识别是谁；之后以最近一次称重为准",
       "ms3001_person": "小米八电极秤成员",
       "noLink": "不关联",
-      "noLinkChoices": "还没有可选的小米运动健康成员。在“小米”条目的“重新配置 → 数据来源”里打开“同步小米运动健康”后，这里会列出成员。"
+      "noLinkChoices": "暂时没有可关联的小米身份。完成一次秤能识别成员的体成分测量后，再回来关联；已开启运动健康同步时也可从云端读取成员。",
+      "monthOptional": "出生月份（可选）"
     },
-    "month": "{0} 月",
     "age": "{0} 岁",
     "male": "男",
     "female": "女",
@@ -250,7 +260,56 @@
       "bone_mass": "骨量",
       "body_water": "水分率",
       "basal_metabolism": "基础代谢"
-    }
+    },
+    "providers": {
+      "xiaomi_mi_fitness": "小米运动健康"
+    },
+    "fromDirectory": "从{0}添加或关联",
+    "directoryOffline": "在秤的「重新配置 → 称重数据与成员导入」勾选「读取一次{0}成员名单」即可导入。",
+    "pickCloud": "选择云端成员",
+    "pickLocal": "请选择家庭成员，或新建一位成员。",
+    "emptyDirectory": "这个账号的设备成员名单为空。",
+    "linked": "已关联",
+    "loadingDirectory": "读取中…",
+    "accountOwner": "账号本人",
+    "linkTo": "关联到「{0}」",
+    "birthYearLabel": "出生年份",
+    "settings": "设置",
+    "integrationSettings": "Smart Scale 集成设置",
+    "deviceSettings": "{0}设置",
+    "configureDirectory": "设置{0}成员导入",
+    "sourceSettings": "称重数据与成员导入",
+    "sourceFields": {
+      "ble_enabled": "蓝牙直读",
+      "cloud_enabled": "同步小米运动健康",
+      "upload_to_mi_fitness": "上传到小米运动健康",
+      "read_directory_once": "读取一次小米运动健康成员名单"
+    },
+    "sourceErrors": {
+      "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
+      "directory_read_failed": "成员名单读取失败，可重试或取消勾选后继续。"
+    },
+    "settingsFallback": "请在 HA 集成设置中重新配置这台秤。",
+    "signInXiaomi": "登录小米账号",
+    "scanForSettings": "用微信或米家扫码，确认后回到此面板。",
+    "settingsTabs": {
+      "devices": "设备",
+      "data": "数据来源",
+      "members": "成员"
+    },
+    "addScale": "添加秤",
+    "noSourceSettings": "当前已添加的秤没有可调整的数据来源。",
+    "sourceHints": {
+      "ble_enabled": "有人上秤几秒后，经秤旁边的蓝牙代理读到体重和阻抗，不经过云端。",
+      "cloud_enabled": "每 30 分钟从小米运动健康补回蓝牙漏掉的称重。需要保存小米登录。",
+      "upload_to_mi_fitness": "把只有 HA 收到的称重传到小米运动健康，手机 App 里的记录也完整。需要开启同步。",
+      "read_directory_once": "只读取一次小米运动健康的成员名单，用来添加或关联家庭成员，不会保持同步。"
+    },
+    "importTitle": "从小米运动健康导入成员",
+    "importIntro": "Home Assistant 会从你的小米账号读取一次成员名单，用来添加或关联家庭成员。如果还没有登录小米，需要用微信或米家扫码。同步设置保持不变。",
+    "importStart": "读取成员名单",
+    "importBack": "其他数据来源设置",
+    "saveAndRead": "保存并读取成员名单"
   },
   "params": {
     "weight": "体重",

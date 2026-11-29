@@ -1,19 +1,26 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { PARAMS, fmt } from "./format";
+import { PARAMS, fmt, icon } from "./format";
 import { report } from "./report";
 import { shared } from "./styles";
 import type { Details, Weighing } from "./types";
 import { ModalDialog } from "./widgets";
 
 const IMPEDANCE_PAIRS = ["12", "13", "14", "23", "24", "34"];
+/** Parameters that judge or advise rather than measure; they assume a profile, so an unclaimed weighing leaves them out. */
+const JUDGEMENTS = /^(body_score|score_standard_type|body_age|recommended_calories_intake|standard_weight(_v2)?|body_shape|somatotype)$|_(control|level|balance)$/;
 const FIGURES = ["weight", "bmi", "body_fat", "fat_mass", "lean_mass", "body_water", "basal_metabolism",
   "muscle_mass", "visceral_fat", "heart_rate", "bone_mass"];
 
 /** One weighing: a visual report when there is body composition, and every value the scale reported. */
 @customElement("ss-details-dialog")
 export class DetailsDialog extends ModalDialog {
-  static override styles = [shared, css`:host { display:contents; }`];
+  static override styles = [shared, css`:host { display:contents; }
+    .dialog-head { display:flex; align-items:flex-start; gap:8px; }
+    .dialog-head > div { flex:1; min-width:0; }
+    .dialog-head .iconbtn { margin:-6px -10px 0 0; }
+    .claim { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:14px 16px; margin-bottom:8px; border-radius:14px; border:1px solid var(--line); }
+    .claim p { flex:1 1 260px; margin:0; line-height:1.5; }`];
 
   @property() accessor weighingId = "";
   @state() accessor details: Details | null = null;
@@ -50,10 +57,10 @@ export class DetailsDialog extends ModalDialog {
   }
 
   /** Every parameter a scale report carried, in a fixed order, and its raw impedance. */
-  private reportFacts(d: Details) {
+  private reportFacts(d: Details, claimed: boolean) {
     const t = this.ctx.t, params = d.parameters || {}, order = Object.keys(PARAMS);
     const rank = (k: string) => (order.indexOf(k) < 0 ? 999 : order.indexOf(k));
-    const keys = Object.keys(params).filter((k) => !/^[lh]fz\d\d$/.test(k)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    const keys = Object.keys(params).filter((k) => !/^[lh]fz\d\d$/.test(k) && (claimed || !JUDGEMENTS.test(k))).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const value = (key: string, v: number) => { const spec = PARAMS[key]; return spec ? `${Number(v).toFixed(spec[1])}${spec[0] ? " " + spec[0] : ""}` : String(v); };
     const facts: [string, string][] = [[t.d.method, d.report_source === "v432" ? t.d.v432 : t.d.ms3001]];
     if (d.report_source) facts.push([t.d.reportSource, t.d.sources[d.report_source] || d.report_source]);
@@ -68,16 +75,20 @@ export class DetailsDialog extends ModalDialog {
   protected body() {
     const ctx = this.ctx, t = ctx.t, r = ctx.data.measurements.find((m) => m.id === this.weighingId);
     if (!r) return nothing;
-    const who = ctx.owner(r) ? ctx.people()[r.person as string] : r.pending ? t.unassigned : `${r.person_name || ""} · ${t.unlinked}`;
-    const head = html`<div><h3>${t.details}</h3><p class="small">${ctx.when(r.measured_at)} · ${ctx.sourceLabel(r)} · ${who}</p></div>`;
+    const who = ctx.owner(r) ? ctx.people()[r.person as string] : r.pending ? t.unassigned : `${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}`;
+    const head = html`<div class="dialog-head"><div><h3 id="dialog-title">${t.details}</h3>
+        <p class="small">${[ctx.when(r.measured_at), ctx.sourceLabel(r), who].filter(Boolean).join(" · ")}</p></div>
+      <button class="iconbtn" aria-label=${t.close} title=${t.close} @click=${() => this.close()}>${icon("close")}</button></div>`;
     const close = html`<div class="dlg-actions"><button class="btn text" @click=${() => this.close()}>${t.close}</button></div>`;
     if (!this.details) return html`<div class="dlg">${head}<div class="skeleton" style="height:160px"></div>${close}</div>`;
-    const d = this.details, figures = FIGURES.filter((k) => r.metrics[k] != null);
+    const d = this.details, figures = FIGURES.filter((k) => r.metrics[k] != null), claimed = !!ctx.owner(r);
     const visual = report(ctx, r, d), tab = visual ? this.tab : "data";
-    const data = html`<section><h4>${t.mainFigures}</h4>${figures.length > 1
+    const claim = claimed ? nothing : html`<div class="claim"><p>${t.rep.claimFirst}</p>
+      <button class="btn tonal" @click=${() => ctx.actions.openPicker(r.id)}>${t.rep.chooseOwner}</button></div>`;
+    const data = html`${claim}<section><h4>${t.mainFigures}</h4>${figures.length > 1
         ? html`<div class="tiles">${figures.map((k) => html`<div class="tile"><div class="label">${t.metrics[k]}</div><div class="value num">${fmt(k, r.metrics[k])}</div></div>`)}</div>`
         : html`<p>${t.noFigures} · ${fmt("weight", r.weight_kg)}</p>`}</section>
-      ${r.stored ? this.storedFacts(r, d) : this.reportFacts(d)}`;
+      ${r.stored ? this.storedFacts(r, d) : this.reportFacts(d, claimed)}`;
     return html`<div class="dlg">${head}
       ${visual ? html`<div class="seg tabs" role="tablist">
         <button aria-pressed=${String(tab === "report")} @click=${() => (this.tab = "report")}>${t.rep.tabReport}</button>

@@ -12,7 +12,13 @@ claim_member:
     claim_id: {required: true}
     person_id: {required: true}
     weight: {required: true}
+link_member_identity:
+  fields:
+    member_id: {required: true}
+    provider: {required: true}
+    identity: {required: true}
 list_virtual_members: {}
+list_xiaomi_household_identities: {}
 add_virtual_member:
   fields:
     name: {required: true}

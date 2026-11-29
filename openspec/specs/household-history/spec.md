@@ -60,6 +60,20 @@ The household timeline SHALL retain one stable addressable measurement for obser
 - **WHEN** an adapter attaches another observation to an assigned weighing and the archive reloads
 - **THEN** both the device and the member timeline show the same single weighing with its original assignment and resolvable measurement ID.
 
+### Requirement: Platform identity links
+
+A household member SHALL retain its local member ID and MAY link one opaque identity per platform. Each platform identity SHALL belong to at most one household member. Linking SHALL preserve the local profile, history and other platform links. Existing MS3001 links SHALL resolve under Mi Fitness.
+
+#### Scenario: Matching identifiers on two platforms
+
+- **WHEN** two platforms both return the same identifier string
+- **THEN** each link is scoped to its platform and either can be added independently.
+
+#### Scenario: Repeat or conflicting link
+
+- **WHEN** an administrator repeats the same link or selects an identity already linked elsewhere
+- **THEN** a repeat succeeds without further changes and a conflict preserves both members.
+
 ## Verification
 
 [test_core.py](../../../tests/test_core.py) · [test_smart_scale_integration.py](../../../tests/test_smart_scale_integration.py) · [test_ms3001_history.py](../../../tests/test_ms3001_history.py)

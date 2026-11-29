@@ -42,6 +42,22 @@ class RegistryTest(unittest.TestCase):
             with self.subTest(language=path.stem):
                 self.assertEqual(keys(json.loads(path.read_text("utf-8"))), first)
 
+    def test_panel_text_has_no_broken_values(self):
+        """Catalog values are text or "{0}" templates; a value computed once at extraction leaves traces like these."""
+        def leaves(node, path=""):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    yield from leaves(value, f"{path}.{key}")
+            elif isinstance(node, list):
+                for i, value in enumerate(node):
+                    yield from leaves(value, f"{path}[{i}]")
+            else:
+                yield path, node
+        for path in sorted((ROOT / "frontend" / "i18n").glob("*.json")):
+            for key, value in leaves(json.loads(path.read_text("utf-8"))):
+                with self.subTest(language=path.stem, key=key):
+                    self.assertNotRegex(str(value), r"Invalid Date|NaN|undefined|\[object ")
+
     def test_translations_have_the_same_keys(self):
         def keys(node, prefix=""):
             if not isinstance(node, dict):
