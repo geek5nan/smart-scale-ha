@@ -26,7 +26,7 @@
       },
       "reconfigure": {
         "title": "管理当前小米秤",
-        "description": "要添加其他设备，请关闭此窗口，在 Smart Scale 集成页选择「添加条目」。",
+        "description": "[打开体脂秤面板](/smart-scale)，在右上角「设置」管理称重数据与成员导入。\n\n要添加其他设备，请关闭此窗口，在 Smart Scale 集成页选择「添加条目」。",
         "menu_options": {
           "sources": "称重数据与成员导入",
           "update_binding": "更新这台秤的蓝牙密钥"

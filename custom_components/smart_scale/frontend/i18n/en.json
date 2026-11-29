@@ -276,7 +276,21 @@
     "settings": "Settings",
     "integrationSettings": "Smart Scale settings",
     "deviceSettings": "{0} settings",
-    "configureDirectory": "Set up member import from {0}"
+    "configureDirectory": "Set up member import from {0}",
+    "sourceSettings": "Weighing data and member import",
+    "sourceFields": {
+      "ble_enabled": "Read over Bluetooth",
+      "cloud_enabled": "Sync with Mi Fitness",
+      "upload_to_mi_fitness": "Upload to Mi Fitness",
+      "read_directory_once": "Read Mi Fitness members once"
+    },
+    "sourceErrors": {
+      "no_source": "Pick at least one: Bluetooth or Mi Fitness sync.",
+      "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
+    },
+    "settingsFallback": "Continue by reconfiguring the scale in HA integration settings.",
+    "signInXiaomi": "Sign in to Xiaomi",
+    "scanForSettings": "Scan with WeChat or Xiaomi Home, confirm, then return here."
   },
   "params": {
     "weight": "Weight",

@@ -276,7 +276,21 @@
     "settings": "设置",
     "integrationSettings": "Smart Scale 集成设置",
     "deviceSettings": "{0}设置",
-    "configureDirectory": "设置{0}成员导入"
+    "configureDirectory": "设置{0}成员导入",
+    "sourceSettings": "称重数据与成员导入",
+    "sourceFields": {
+      "ble_enabled": "蓝牙直读",
+      "cloud_enabled": "同步小米运动健康",
+      "upload_to_mi_fitness": "上传到小米运动健康",
+      "read_directory_once": "读取一次小米运动健康成员名单"
+    },
+    "sourceErrors": {
+      "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
+      "directory_read_failed": "成员名单读取失败，可重试或取消勾选后继续。"
+    },
+    "settingsFallback": "请在 HA 集成设置中重新配置这台秤。",
+    "signInXiaomi": "登录小米账号",
+    "scanForSettings": "用微信或米家扫码，确认后回到此面板。"
   },
   "params": {
     "weight": "体重",

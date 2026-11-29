@@ -1,0 +1,100 @@
+import {css, html, nothing} from "lit";
+import {customElement, property, state} from "lit/decorators.js";
+import {ModalDialog} from "./widgets";
+import {shared} from "./styles";
+
+interface Flow {
+  flow_id: string;
+  type: string;
+  step_id?: string;
+  reason?: string;
+  errors?: Record<string,string>;
+  data_schema?: {name: string; default?: boolean}[];
+  description_placeholders?: {image?: string; link?: string};
+}
+const api = "config/config_entries/flow";
+const fields = ["ble_enabled", "cloud_enabled", "upload_to_mi_fitness", "read_directory_once"] as const;
+type Field = typeof fields[number];
+
+@customElement("ss-source-settings")
+export class SourceSettings extends ModalDialog {
+  static override styles = [shared, css`
+    .dlg label { display:flex; align-items:center; gap:10px; padding:8px 0; }
+    .dlg input { accent-color:var(--primary-color); }
+  `];
+  @property() accessor entryId = "";
+  @property({type:Boolean}) accessor importOnce = false;
+  @state() accessor flow: Flow | undefined = undefined;
+  @state() accessor values: Partial<Record<Field, boolean>> = {};
+  @state() accessor busy = true;
+  @state() accessor failure = "";
+  private flowId = "";
+  private timer?: number;
+  protected override firstUpdated() {
+    super.firstUpdated();
+    void this.run(async () => {
+      const start = await this.ctx.hass.callApi<Flow>("POST", api, {handler:"smart_scale", entry_id:this.entryId});
+      this.flowId = start.flow_id;
+      if (!this.isConnected) { await this.cancelFlow(); return; }
+      if (start.step_id !== "reconfigure") throw Error(this.ctx.t.settingsFallback);
+      const form = await this.next({next_step_id:"sources"});
+      if (!fields.every(key => form.data_schema?.some(f => f.name === key)))
+        throw Error(this.ctx.t.settingsFallback);
+      this.values = Object.fromEntries(form.data_schema!.map(f => [f.name, !!f.default]));
+      if (this.importOnce) this.values.read_directory_once = true;
+      await this.accept(form);
+    });
+  }
+  private next(input?: Record<string, unknown>) {
+    return this.ctx.hass.callApi<Flow>(input ? "POST" : "GET", api + "/" + encodeURIComponent(this.flowId), input);
+  }
+  private async run(action: () => Promise<void>) {
+    this.busy = true;
+    this.failure = "";
+    try { await action(); }
+    catch (e) { this.failure = (e as Error)?.message || this.ctx.t.settingsFallback; }
+    finally { this.busy = false; }
+  }
+  private async accept(flow: Flow) {
+    if (!this.isConnected) return;
+    this.flow = flow;
+    if (flow.type === "abort" && flow.reason === "reconfigure_successful") {
+      this.flowId = "";
+      this.ctx.actions.toast(this.ctx.t.saved);
+      await this.ctx.actions.load(8);
+      this.close();
+    } else if (flow.type === "progress" || flow.type === "progress_done") {
+      this.timer = window.setTimeout(() => void this.run(async () => this.accept(await this.next())), 1500);
+    } else if (flow.step_id !== "sources" && flow.step_id !== "login_method") {
+      this.failure = this.ctx.t.settingsFallback;
+    }
+  }
+  private async cancelFlow() {
+    const id = this.flowId;
+    this.flowId = "";
+    if (id) await this.ctx.hass.callApi("DELETE", api + "/" + encodeURIComponent(id)).catch(() => {});
+  }
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    clearTimeout(this.timer);
+    void this.cancelFlow();
+  }
+  protected body() {
+    const t = this.ctx.t, flow = this.flow;
+    return html`<div class="dlg"><h3>${t.sourceSettings}</h3>
+      ${flow?.step_id === "sources" ? html`
+        ${fields.map(key => html`<label><input type="checkbox" .checked=${!!this.values[key]}
+          ?disabled=${this.busy || (key === "upload_to_mi_fitness" && !this.values.cloud_enabled)}
+          @change=${(e: Event) => { this.values = {...this.values,[key]:(e.target as HTMLInputElement).checked};
+            if (!this.values.cloud_enabled) this.values.upload_to_mi_fitness = false; }}>${t.sourceFields[key]}</label>`)}
+        ${flow.errors?.base ? html`<p class="form-error">${t.sourceErrors[flow.errors.base] || t.settingsFallback}</p>` : nothing}
+        <button class="btn filled" ?disabled=${this.busy || (!this.values.ble_enabled && !this.values.cloud_enabled)}
+          @click=${() => this.run(async () => this.accept(await this.next(this.values)))}>${t.save}</button>` : nothing}
+      ${flow?.step_id === "login_method" ? html`<button class="btn filled" ?disabled=${this.busy}
+        @click=${() => this.run(async () => this.accept(await this.next({next_step_id:"qr"})))}>${t.signInXiaomi}</button>` : nothing}
+      ${flow?.description_placeholders?.image ? html`<img style="width:min(240px,100%);align-self:center" alt=${t.signInXiaomi} src=${flow.description_placeholders.image}>
+        <p>${t.scanForSettings}</p>` : nothing}
+      ${this.failure ? html`<p class="form-error">${this.failure}</p><a href=${"/config/integrations/integration/smart_scale#config_entry="+encodeURIComponent(this.entryId)}>${t.integrationSettings}</a>` : nothing}
+      <div class="dlg-actions"><button class="btn text" @click=${() => this.close()}>${t.cancel}</button></div></div>`;
+  }
+}

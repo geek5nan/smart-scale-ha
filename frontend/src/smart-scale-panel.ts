@@ -14,11 +14,13 @@ import "./member-form";
 import "./pending-list";
 import "./picker-dialog";
 import "./directory-dialog";
+import "./source-settings";
 import { shared, tokens } from "./styles";
 import type { Data, Hass, IdentityChoice, Texts } from "./types";
 
 type Dialog =
   | { kind: "details" | "picker"; id: string; token: number }
+  | { kind: "settings"; entry: string; importOnce: boolean; token: number }
   | { kind: "directory"; provider: string; action: string; token: number }
   | { kind: "form"; weighingId?: string; choice?: IdentityChoice; memberId: string | null; token: number }
   | { kind: "confirm"; memberId: string; token: number };
@@ -170,6 +172,10 @@ export class SmartScalePanel extends LitElement implements Actions {
 
   // ---- rendering --------------------------------------------------------------------------
 
+  private openSettings(entry: string, importOnce = false) {
+    this.dialog = {kind:"settings", entry, importOnce, token:++this.tokens};
+  }
+
   private header() {
     const t = this.texts;
     return html`<header>
@@ -178,6 +184,10 @@ export class SmartScalePanel extends LitElement implements Actions {
       <h1>${t.title}</h1>
       ${this.ctx?.admin ? html`<button class="btn tonal" popovertarget="scale-settings">${t.settings}</button>
         <nav id="scale-settings" popover aria-label=${t.settings}>
+          ${this.ctx.data.sources.ms3001?.config_entry_id ? html`<button @click=${() => {
+            this.shadowRoot?.querySelector<HTMLElement>("#scale-settings")?.hidePopover();
+            this.openSettings(this.ctx!.data.sources.ms3001.config_entry_id!);
+          }}>${t.sourceSettings}</button>` : nothing}
           <a href=${integrationPath}>${t.integrationSettings}</a>
           ${(this.ctx.data.scales || []).map(scale => html`<a href=${`/config/devices/device/${encodeURIComponent(scale.id)}`}>${scale.name}</a>`)}
         </nav>` : nothing}
@@ -199,8 +209,7 @@ export class SmartScalePanel extends LitElement implements Actions {
       if (source.directory_action) return html`<button class="btn tonal" @click=${() => {
         this.dialog = {kind: "directory", provider, action: source.directory_action!, token: ++this.tokens};
       }}>${t.fromDirectory(name)}</button>`;
-      return source.config_entry_id ? html`<a class="btn tonal" href=${`${integrationPath}#config_entry=${encodeURIComponent(source.config_entry_id)}`}
-        title=${t.directoryOffline(name)}>${t.configureDirectory(name)}</a>` : nothing;
+      return source.config_entry_id ? html`<button class="btn tonal" @click=${() => this.openSettings(source.config_entry_id!, true)}>${t.fromDirectory(name)}</button>` : nothing;
     }) : nothing;
     return html`${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
       <section><div class="section-head"><h2>${t.members}</h2>${people.length ? directoryButtons : nothing}</div>
@@ -218,6 +227,7 @@ export class SmartScalePanel extends LitElement implements Actions {
     switch (d.kind) {
       case "details": return html`<ss-details-dialog .ctx=${ctx} .token=${d.token} weighingId=${d.id}></ss-details-dialog>`;
       case "picker": return html`<ss-picker-dialog .ctx=${ctx} .token=${d.token} weighingId=${d.id}></ss-picker-dialog>`;
+      case "settings": return html`<ss-source-settings .ctx=${ctx} .token=${d.token} .entryId=${d.entry} .importOnce=${d.importOnce}></ss-source-settings>`;
       case "directory": return html`<ss-directory-dialog .ctx=${ctx} .token=${d.token} provider=${d.provider} action=${d.action}></ss-directory-dialog>`;
       case "form": return html`<ss-member-form .choice=${d.choice} weighingId=${d.weighingId || ""} .ctx=${ctx} .token=${d.token} memberId=${d.memberId || ""}></ss-member-form>`;
       case "confirm": return html`<ss-confirm-dialog .ctx=${ctx} .token=${d.token} memberId=${d.memberId}></ss-confirm-dialog>`;

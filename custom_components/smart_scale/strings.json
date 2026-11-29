@@ -26,7 +26,7 @@
       },
       "reconfigure": {
         "title": "Manage this Xiaomi scale",
-        "description": "To add another device, close this window and choose Add entry on the Smart Scale integration page.",
+        "description": "[Open the Body scale panel](/smart-scale) and choose Settings to manage weighing data and member import.\n\nTo add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
           "sources": "Weighing data and member import",
           "update_binding": "Update this scale’s Bluetooth key"

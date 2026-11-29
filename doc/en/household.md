@@ -10,7 +10,7 @@ In the “Body scale” sidebar panel, click “Add member” (top right) and en
 - The reference weight lets the AFU scale recognise the person before their first weighing.
 - With the Xiaomi scale, also pick their “Xiaomi 8-electrode scale member”; see [Xiaomi scale](./xiaomi.md#linking-household-members).
 
-In the Xiaomi entry under **Reconfigure → Weighing data and member import**, choose **Read Mi Fitness members once** to keep a local directory with Bluetooth-only operation. Repeat to refresh it. Under **Household members**, select **Add or link from Mi Fitness**. Choose the account owner or a virtual member to review a new profile or link an existing local member. Linking preserves that member’s profile and history. When cloud sync is enabled, opening the directory fetches the current list.
+In the Body scale panel under **Settings → Weighing data and member import**, choose **Read Mi Fitness members once** to keep a local directory with Bluetooth-only operation. Repeat to refresh it. Under **Household members**, select **Add or link from Mi Fitness**. Choose the account owner or a virtual member to review a new profile or link an existing local member. Linking preserves that member’s profile and history. When cloud sync is enabled, opening the directory fetches the current list.
 
 ## Who a weighing belongs to
 

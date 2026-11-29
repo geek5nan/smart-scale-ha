@@ -3,6 +3,7 @@ export interface Hass {
   language: string;
   user?: { is_admin: boolean };
   states: Record<string, { attributes: Record<string, unknown> }>;
+  callApi<T>(method: string, path: string, data?: Record<string,unknown>): Promise<T>;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
   connection: { subscribeEvents(callback: (event: unknown) => void, eventType: string): Promise<() => void> };
 }

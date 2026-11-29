@@ -25,7 +25,7 @@ export const shared = css`
   #scale-settings { position:fixed; inset:var(--header-height, 56px) 12px auto auto; margin:0;
     max-width:calc(100% - 24px); padding:6px; background:var(--surface); color:var(--primary-text-color);
     border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 4px 14px rgba(0,0,0,.22); }
-  #scale-settings a { display:block; padding:12px; color:inherit; text-decoration:none; }
+  #scale-settings button, #scale-settings a { display:block; padding:12px; color:inherit; text-decoration:none; }
   #scale-settings a:hover, #scale-settings a:focus-visible { background:var(--tint); }
   .member-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:8px; }
   a.btn { text-decoration:none; }
