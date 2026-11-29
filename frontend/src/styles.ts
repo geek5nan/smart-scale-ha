@@ -69,6 +69,7 @@ export const shared = css`
   .pending-item { display:flex; flex-wrap:wrap; align-items:center; gap:12px 20px; padding:14px 16px; border-top:1px solid var(--line); }
   .pending-item .what { min-width:150px; flex:1; }
   .pending-item .kg { font-size:22px; font-weight:400; }
+  .pending-item .identity { font-size:16px; font-weight:500; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .chip { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px 0 4px; border-radius:16px; border:1px solid var(--line);
     font-size:14px; transition:background .15s, border-color .15s; }
@@ -95,7 +96,7 @@ export const shared = css`
   .delta { font-size:12px; color:var(--muted); margin-top:2px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(92px, 1fr)); gap:8px; }
   .tile { padding:8px 10px; border-radius:10px; background:color-mix(in srgb, var(--muted) 8%, transparent); }
-  .tile .label { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile .label { font-size:11px; line-height:1.3; color:var(--muted); }
   .tile .value { font-size:15px; margin-top:2px; }
   .chart-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
   .seg { display:inline-flex; padding:2px; border-radius:18px; background:color-mix(in srgb, var(--muted) 10%, transparent); }
@@ -128,6 +129,11 @@ export const shared = css`
   .row { display:grid; grid-template-columns:minmax(104px, max-content) minmax(0, 1fr) max-content 84px 64px minmax(0, max-content) 40px; align-items:center; gap:12px;
     padding:10px 16px; border-top:1px solid var(--line); font-size:14px; }
   .row:first-child { border-top:0; }
+  .row:not(.head) { cursor:pointer; transition:background .15s; }
+  .row:not(.head):hover { background:color-mix(in srgb, var(--muted) 6%, transparent); }
+  .row.head { padding-top:8px; padding-bottom:8px; cursor:default; }
+  .row .badge { flex:none; }
+  .row .lbl { display:none; }
   .row .c-owner { display:flex; align-items:center; gap:4px; min-width:0; }
   .row .owner { justify-self:start; display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 10px 0 4px; margin-left:-4px; border-radius:16px;
     transition:background .15s; max-width:100%; min-width:0; }
@@ -247,6 +253,7 @@ export const shared = css`
     .row .c-owner { grid-area:owner; } .row .c-when { grid-area:when; font-size:12px; color:var(--muted); }
     .row .c-weight { grid-area:weight; } .row .c-fat { grid-area:fat; font-size:12px; color:var(--muted); }
     .row .c-note { grid-area:note; } .row .c-note:empty { display:none; }
+    .row.head { display:none; } .row .lbl { display:inline; }
     .header-add-label { display:none; }
     dialog { border-radius:24px; }
   }

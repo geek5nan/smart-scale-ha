@@ -9,6 +9,10 @@ import { ModalDialog } from "./widgets";
 const IMPEDANCE_PAIRS = ["12", "13", "14", "23", "24", "34"];
 /** Parameters that judge or advise rather than measure; they assume a profile, so an unclaimed weighing leaves them out. */
 const JUDGEMENTS = /^(body_score|score_standard_type|body_age|recommended_calories_intake|standard_weight(_v2)?|body_shape|somatotype)$|_(control|level|balance)$/;
+/** Scale parameters that Main figures already shows under another name. */
+const SHOWN_AS: Record<string, string> = { weight: "weight", bmi: "bmi", body_fat_rate: "body_fat", fat_mass: "fat_mass",
+  moisture_rate: "body_water", basal_metabolism: "basal_metabolism", muscle_mass: "muscle_mass", visceral_fat: "visceral_fat",
+  bpm: "heart_rate", bone_mass: "bone_mass" };
 const FIGURES = ["weight", "bmi", "body_fat", "fat_mass", "lean_mass", "body_water", "basal_metabolism",
   "muscle_mass", "visceral_fat", "heart_rate", "bone_mass"];
 
@@ -57,10 +61,13 @@ export class DetailsDialog extends ModalDialog {
   }
 
   /** Every parameter a scale report carried, in a fixed order, and its raw impedance. */
-  private reportFacts(d: Details, claimed: boolean) {
+  private reportFacts(r: Weighing, d: Details, claimed: boolean) {
     const t = this.ctx.t, params = d.parameters || {}, order = Object.keys(PARAMS);
     const rank = (k: string) => (order.indexOf(k) < 0 ? 999 : order.indexOf(k));
-    const keys = Object.keys(params).filter((k) => !/^[lh]fz\d\d$/.test(k) && (claimed || !JUDGEMENTS.test(k))).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    // A figure Home Assistant recalculated for a member differs from the scale's own, and then both are worth showing.
+    const shown = (k: string) => SHOWN_AS[k] != null && r.metrics[SHOWN_AS[k]] != null
+      && Math.abs(Number(r.metrics[SHOWN_AS[k]]) - Number(params[k])) < 0.05;
+    const keys = Object.keys(params).filter((k) => !/^[lh]fz\d\d$/.test(k) && (claimed || !JUDGEMENTS.test(k)) && !shown(k)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const value = (key: string, v: number) => { const spec = PARAMS[key]; return spec ? `${Number(v).toFixed(spec[1])}${spec[0] ? " " + spec[0] : ""}` : String(v); };
     const facts: [string, string][] = [[t.d.method, d.report_source === "v432" ? t.d.v432 : t.d.ms3001]];
     if (d.report_source) facts.push([t.d.reportSource, t.d.sources[d.report_source] || d.report_source]);
@@ -88,7 +95,7 @@ export class DetailsDialog extends ModalDialog {
     const data = html`${claim}<section><h4>${t.mainFigures}</h4>${figures.length > 1
         ? html`<div class="tiles">${figures.map((k) => html`<div class="tile"><div class="label">${t.metrics[k]}</div><div class="value num">${fmt(k, r.metrics[k])}</div></div>`)}</div>`
         : html`<p>${t.noFigures} · ${fmt("weight", r.weight_kg)}</p>`}</section>
-      ${r.stored ? this.storedFacts(r, d) : this.reportFacts(d, claimed)}`;
+      ${r.stored ? this.storedFacts(r, d) : this.reportFacts(r, d, claimed)}`;
     return html`<div class="dlg">${head}
       ${visual ? html`<div class="seg tabs" role="tablist">
         <button aria-pressed=${String(tab === "report")} @click=${() => (this.tab = "report")}>${t.rep.tabReport}</button>

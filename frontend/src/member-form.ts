@@ -19,7 +19,7 @@ export class MemberForm extends ModalDialog {
   @query("form") accessor form!: HTMLFormElement;
 
   private member(): Partial<Member> {
-    const m: Partial<Member> = this.memberId ? { ...(this.ctx.data.members || {})[this.memberId] } : { male: this.choice ? undefined : true, ...this.choice?.profile, name: this.choice?.name };
+    const m: Partial<Member> = this.memberId ? { ...(this.ctx.data.members || {})[this.memberId] } : { ...this.choice?.profile, name: this.choice?.name };
     if (m.birth_date && !m.birth_year) {
       const [y, mo] = m.birth_date.split("-").map(Number);
       m.birth_year = y; m.birth_month = mo;

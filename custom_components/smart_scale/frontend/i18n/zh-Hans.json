@@ -165,7 +165,7 @@
     "close": "关闭",
     "mainFigures": "主要指标",
     "measuredData": "测量数据",
-    "allParams": "秤报告的全部参数",
+    "allParams": "秤上报的其他数据",
     "impedanceRaw": "阻抗原始值（低频 / 高频）",
     "noFigures": "这次称重只有体重",
     "d": {
@@ -265,7 +265,6 @@
       "xiaomi_mi_fitness": "小米运动健康"
     },
     "fromDirectory": "从{0}添加或关联",
-    "directoryOffline": "在秤的「重新配置 → 称重数据与成员导入」勾选「读取一次{0}成员名单」即可导入。",
     "pickCloud": "选择云端成员",
     "pickLocal": "请选择家庭成员，或新建一位成员。",
     "emptyDirectory": "这个账号的设备成员名单为空。",
@@ -309,7 +308,14 @@
     "importIntro": "Home Assistant 会从你的小米账号读取一次成员名单，用来添加或关联家庭成员。如果还没有登录小米，需要用微信或米家扫码。同步设置保持不变。",
     "importStart": "读取成员名单",
     "importBack": "其他数据来源设置",
-    "saveAndRead": "保存并读取成员名单"
+    "saveAndRead": "保存并读取成员名单",
+    "colWhen": "时间",
+    "colOwner": "是谁",
+    "colScale": "秤",
+    "linkIdentityHint": "秤认出了{0}，但还没有关联家庭成员。选择是谁后会打开该成员资料并选好这个身份，保存后这次和以后的称重都归他。",
+    "unlinkedTitle": "{0} 个秤上身份未关联",
+    "unlinkedHint": "秤认得这些人，但还没有关联到家庭成员。关联后，这个身份的所有称重都会归过去。",
+    "unlinkedLatest": "共 {0} 次称重 · 最近 {1}，{2}"
   },
   "params": {
     "weight": "体重",

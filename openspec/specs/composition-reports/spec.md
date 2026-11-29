@@ -38,6 +38,15 @@ A report headline SHALL name the figures outside their reference range without l
 - **WHEN** weight and BMI are above their ranges
 - **THEN** the headline reads as figures outside the reference range, and the bars below carry the band names.
 
+### Requirement: Segment tones
+
+Segment levels SHALL use a warning tone only where the level is a concern: fat above standard is, muscle above standard is not.
+
+#### Scenario: Muscle above standard
+
+- **WHEN** an arm's muscle level is above standard
+- **THEN** it is shown in the normal tone with its level label.
+
 ## Verification
 
 [test_smart_scale_integration.py](../../../tests/test_smart_scale_integration.py)

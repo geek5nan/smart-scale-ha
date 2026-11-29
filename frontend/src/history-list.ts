@@ -31,23 +31,29 @@ export class HistoryList extends LitElement {
       ${filters.length > 2 ? html`<div class="filters" role="group">${filters.map(([value, label]) =>
         html`<button class="filter" aria-pressed=${String(filter === value)} @click=${() => this.choose(value)}>${label}</button>`)}</div>` : nothing}
       <div class="card rows">
+        ${rows.length ? html`<div class="row head muted small" aria-hidden="true"><span class="c-when">${t.colWhen}</span>
+          <span class="c-owner">${t.colOwner}</span><span class="c-source">${t.colScale}</span><span class="c-weight right">${t.metrics.weight}</span>
+          <span class="c-fat right">${t.metrics.body_fat}</span><span class="c-note"></span><span class="c-more"></span></div>` : nothing}
         ${rows.length ? repeat(rows.slice(0, this.shown), (r) => r.id, (r) => {
-          const pid = ctx.owner(r);
-          const ownerName = pid ? people[pid] : r.pending ? t.unassigned
-            : `${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}`;
-          return html`<div class="row">
+          const pid = ctx.owner(r), identity = r.ms3001_identity;
+          const recognised = !pid && !r.pending && identity ? ctx.xiaomiName(identity, r.person_name || "") : "";
+          const ownerName = pid ? people[pid] : recognised || t.unassigned;
+          // The whole row opens the details; the owner and link buttons keep their own action.
+          return html`<div class="row" @click=${(ev: Event) => { if (!(ev.target as Element).closest("button")) ctx.actions.openDetails(r.id); }}>
             <span class="c-when num">${ctx.when(r.measured_at)}</span>
             <span class="c-owner"><button class="owner" title=${ownerName} @click=${() => ctx.actions.openPicker(r.id)}>
               ${pid ? html`<span class="avatar sm">${initial(people[pid])}</span><span>${people[pid]}</span>`
-                : r.pending ? html`<span class="avatar sm ghost">?</span><span class="muted">${t.unassigned}</span>`
-                : html`<span class="avatar sm ghost">${initial(ctx.xiaomiName(r.ms3001_identity, r.person_name || ""))}</span><span class="muted">${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}</span>`}
+                : recognised ? html`<span class="avatar sm ghost">${initial(recognised)}</span><span class="muted">${recognised}</span>`
+                : html`<span class="avatar sm ghost">?</span><span class="muted">${t.unassigned}</span>`}
             </button>
-              ${pid && ctx.admin && r.ms3001_identity && !ctx.member(pid)?.identity_links?.xiaomi_mi_fitness
-                ? html`<button class="btn text" @click=${() => ctx.actions.openForm(pid)}>${t.linkXiaomiMember}</button>` : nothing}
+              ${recognised ? html`<span class="badge warn">${t.unlinked}</span>` : nothing}
+              ${pid && ctx.admin && identity && !ctx.member(pid)?.identity_links?.xiaomi_mi_fitness
+                ? html`<button class="btn text" @click=${() => ctx.actions.openForm(pid, r.id,
+                    { provider: "xiaomi_mi_fitness", identity, name: r.person_name || "" })}>${t.linkXiaomiMember}</button>` : nothing}
             </span>
             <span class="c-source"><span class="badge">${ctx.sourceLabel(r)}</span></span>
             <span class="c-weight num right">${fmt("weight", r.weight_kg)}</span>
-            <span class="c-fat num right">${r.metrics.body_fat != null ? fmt("body_fat", r.metrics.body_fat) : ""}</span>
+            <span class="c-fat num right">${r.metrics.body_fat != null ? html`<span class="lbl">${t.metrics.body_fat} </span>${fmt("body_fat", r.metrics.body_fat)}` : ""}</span>
             <span class="c-note">${noteBadge(t, r)}</span>
             <span class="c-more"><button class="iconbtn" aria-label=${t.showDetails} title=${t.showDetails}
               @click=${() => ctx.actions.openDetails(r.id)}>${icon("info")}</button></span>
