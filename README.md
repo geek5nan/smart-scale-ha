@@ -13,7 +13,7 @@ Read body scales directly in Home Assistant (HA): every weighing is recorded and
 | Xiaomi 8-Electrode Body Composition Scale | XMTZC01YM | Eight electrodes, segmental data for limbs and trunk, heart rate; optional Mi Fitness sync |
 | AFU × Welland A1 body scale | FG2508WB | HA recognises who stepped on by weight and works out body fat and more |
 
-Go by the model on the scale's nameplate. Other models with similar names are not supported yet, such as the Mijia 8-Electrode Body Composition Scale S800 (MJTZC04YM, released in 2025) or the Boohee B1 offered alongside the AFU A1. Reports are welcome. Xiaomi 8-electrode scales sold outside mainland China (in Taiwan, for example) are usually the mainland version; if the nameplate says XMTZC01YM, it works.
+Go by the model on the scale's nameplate. Other models with similar names are not supported yet, such as the Mijia 8-Electrode Body Composition Scale S800 (MJTZC04YM, released in 2025) or the Boohee B1 offered alongside the AFU A1. Reports are welcome.
 
 ## Getting started
 
