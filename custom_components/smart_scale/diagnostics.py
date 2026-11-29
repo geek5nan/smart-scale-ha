@@ -8,7 +8,7 @@ from .const import DOMAIN, model
 from .core import timeline
 
 # Bluetooth keys, Xiaomi account and device ids, and scale addresses stay out of reports.
-REDACT = {"binding", "key", "uid", "mac", "device_id", "did", "addresses", "address", "serial", "sn",
+REDACT = {"member_directory_snapshot", "binding", "key", "uid", "mac", "device_id", "did", "addresses", "address", "serial", "sn",
           "pass_token", "ssecurity", "cookies"}
 
 

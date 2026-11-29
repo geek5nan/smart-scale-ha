@@ -80,12 +80,14 @@
         "data": {
           "ble_enabled": "Read over Bluetooth",
           "cloud_enabled": "Sync with Mi Fitness",
-          "upload_to_mi_fitness": "Upload to Mi Fitness"
+          "upload_to_mi_fitness": "Upload to Mi Fitness",
+          "read_directory_once": "Read Mi Fitness members once"
         },
         "data_description": {
           "ble_enabled": "Home Assistant reads weight and impedance a few seconds after you step on, without the cloud. Needs a Bluetooth adapter or ESPHome Bluetooth proxy near the scale.",
           "cloud_enabled": "Every 30 minutes, fetch weighings Bluetooth missed (the scale uploads them over Wi-Fi). When you assign a weighing in Home Assistant, it is also synced to Mi Fitness where possible. Keeps a Xiaomi sign-in.",
-          "upload_to_mi_fitness": "Upload weighings only Home Assistant received, so the phone app stays complete. Applies from now on, not to earlier weighings. Needs Mi Fitness sync."
+          "upload_to_mi_fitness": "Upload weighings only Home Assistant received, so the phone app stays complete. Applies from now on, not to earlier weighings. Needs Mi Fitness sync.",
+          "read_directory_once": "Keep names, identities and available birth month/year, sex and height in HA for optional linking. Works with Bluetooth only."
         }
       },
       "manual": {
@@ -123,7 +125,8 @@
       "qr_expired": "The code expired or the scan was cancelled; get a new one",
       "expired_pass": "The Xiaomi sign-in is no longer valid; sign in again",
       "no_source": "Pick at least one: Bluetooth or Mi Fitness sync.",
-      "afu_not_found": "No AFU scale found. Make sure someone is standing on it with the display lit and a Home Assistant Bluetooth proxy is nearby, then submit again."
+      "afu_not_found": "No AFU scale found. Make sure someone is standing on it with the display lit and a Home Assistant Bluetooth proxy is nearby, then submit again.",
+      "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
     },
     "abort": {
       "already_configured": "已配置此集成",
@@ -138,6 +141,9 @@
     },
     "progress": {
       "qr_scan": "Scan with WeChat or Xiaomi Home and confirm the Xiaomi sign-in on your phone. Then return to this Home Assistant window. If WeChat opens the Xiaomi Account Center, you can close that page. Home Assistant continues automatically when it receives confirmation.\n\n![Xiaomi sign-in code]({image})\n\nThe code is valid for about five minutes. If it does not show, [open the sign-in page in a new window]({link})."
+    },
+    "create_entry": {
+      "scale_ready": "[Open Body scale](/smart-scale) to see weighings or add household members."
     }
   },
   "entity": {
@@ -232,6 +238,9 @@
     },
     "linked_elsewhere": {
       "message": "This Xiaomi 8-electrode scale member is already linked to {name}."
+    },
+    "provider_already_linked": {
+      "message": "This member already has an identity on this platform. Review it in their profile."
     }
   },
   "services": {
@@ -438,6 +447,14 @@
           "name": "Member ID"
         }
       }
+    },
+    "list_xiaomi_household_identities": {
+      "name": "List linkable Mi Fitness members",
+      "description": "Read the account owner and virtual members available for household linking."
+    },
+    "link_member_identity": {
+      "name": "Link a member identity",
+      "description": "Link a platform identity to an existing household member."
     }
   },
   "device_automation": {

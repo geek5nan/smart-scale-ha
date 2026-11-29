@@ -19,7 +19,7 @@ _LOGGER = logging.getLogger(__name__)
 PANEL_PATH = "smart-scale"
 STATIC_URL = "/smart_scale_static"
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
-SERVICES = ("list_measurements", "get_measurement", "assign_measurement", "ignore_measurement", "add_member", "update_member", "remove_member")
+SERVICES = ("list_measurements", "get_measurement", "assign_measurement", "ignore_measurement", "add_member", "update_member", "remove_member", "link_member_identity")
 MEMBER_FIELDS = {
     vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1)),
     vol.Required("sex"): vol.In(["male", "female"]),
@@ -27,6 +27,7 @@ MEMBER_FIELDS = {
     vol.Optional("birth_month"): vol.Any(None, vol.Coerce(int)),
     vol.Required("height_cm"): vol.Coerce(float),
     vol.Optional("reference_weight_kg"): vol.Any(None, vol.Coerce(float)),
+    vol.Optional("identity_links"): {vol.All(str, vol.Match(r"^[a-z][a-z0-9_]*$")): vol.Any(None, vol.All(str, vol.Strip, vol.Length(min=1)))},
     vol.Optional("ms3001_person"): vol.Any(None, str),
 }
 
@@ -244,9 +245,16 @@ def member_data(people, call, member_id=None):
         data = people_mod.clean({**call.data, "male": call.data["sex"] == "male"})
     except ValueError as exc:
         raise error("invalid_profile") from exc
-    if "ms3001_person" not in call.data and member_id:
-        # Callers that do not know about the link keep it.
-        data["ms3001_person"] = (people.get(member_id) or {}).get("ms3001_person")
+    links = people_mod.identity_links(people.get(member_id) or {})
+    patch = dict(call.data.get("identity_links", {}))
+    if "ms3001_person" in call.data:
+        patch.setdefault("xiaomi_mi_fitness", (call.data["ms3001_person"] or "").strip() or None)
+    for provider, identity in patch.items():
+        if identity:
+            links[provider] = identity
+        else:
+            links.pop(provider, None)
+    data["identity_links"] = links
     if (other := people_mod.link_conflict(people, data, member_id)) is not None:
         raise error("linked_elsewhere", name=other)
     return call.data["name"], data
@@ -274,6 +282,27 @@ def register_member_services(hass, entry, people):
         await people.async_update(member_id, name, data)
         changed()
         return {"member_id": member_id}
+
+    async def link_member_identity(call):
+        member_id = known(call.data["member_id"])
+        member = people.get(member_id)
+        provider, identity = call.data["provider"], call.data["identity"]
+        links = people_mod.identity_links(member)
+        if provider in links:
+            if links[provider] == identity:
+                return
+            raise error("provider_already_linked")
+        links[provider] = identity
+        if (other := people_mod.link_conflict(people, {"identity_links": links}, member_id)) is not None:
+            raise error("linked_elsewhere", name=other)
+        member.pop("ms3001_person", None)
+        await people.async_update(member_id, member["name"], {**member, "identity_links": links})
+        changed()
+
+    async_register_admin_service(hass, DOMAIN, "link_member_identity", link_member_identity, vol.Schema({
+        vol.Required("member_id"): str, vol.Required("provider"): vol.All(str, vol.Match(r"^[a-z][a-z0-9_]*$")),
+        vol.Required("identity"): vol.All(str, vol.Strip, vol.Length(min=1)),
+    }))
 
     async def remove_member(call):
         await people.async_remove(known(call.data["member_id"]))

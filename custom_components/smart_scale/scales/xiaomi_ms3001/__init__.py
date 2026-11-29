@@ -28,6 +28,8 @@ async def async_setup_entry(hass, entry):
         except (OSError, ValueError) as exc:
             raise ConfigEntryNotReady("Get the Bluetooth key again under Reconfigure on the Xiaomi entry") from exc
     ingest = await history.setup(hass, entry, owner_uid=binding[0] if binding else None)
+    from .directory import register_directory
+    register_directory(hass, entry)
     register_household_source(hass, entry)
     if binding:
         ble_input.setup(hass, entry, binding, ingest)

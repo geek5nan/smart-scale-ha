@@ -34,13 +34,22 @@ export interface Member {
   birth_month?: number;
   height_cm?: number;
   reference_weight_kg?: number;
+  identity_links?: Record<string, string>;
   [link: string]: unknown;     // e.g. ms3001_person: the member's identity on a scale
 }
 
 /** What a weighing source tells the panel: how members link to it. */
+export interface IdentityChoice {
+  provider: string;
+  identity: string;
+  name: string;
+  profile?: Partial<Pick<Member, "male" | "birth_year" | "birth_month" | "height_cm">>;
+}
+
 export interface SourceInfo {
   label?: string;
-  link_field?: string;
+  identity_provider?: string;
+  directory_action?: string;
   unnamed_identities?: string[];
   link_choices?: Record<string, string>;
   claim?: boolean;

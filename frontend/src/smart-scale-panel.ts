@@ -13,12 +13,14 @@ import "./member-card";
 import "./member-form";
 import "./pending-list";
 import "./picker-dialog";
+import "./directory-dialog";
 import { shared, tokens } from "./styles";
-import type { Data, Hass, Texts } from "./types";
+import type { Data, Hass, IdentityChoice, Texts } from "./types";
 
 type Dialog =
   | { kind: "details" | "picker"; id: string; token: number }
-  | { kind: "form"; memberId: string | null; token: number }
+  | { kind: "directory"; provider: string; action: string; token: number }
+  | { kind: "form"; weighingId?: string; choice?: IdentityChoice; memberId: string | null; token: number }
   | { kind: "confirm"; memberId: string; token: number };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -136,11 +138,13 @@ export class SmartScalePanel extends LitElement implements Actions {
 
   /** Throws so the form can show the error next to its fields. */
   async saveMember(memberId: string | null, data: Record<string, unknown>) {
+    const weighingId = this.dialog?.kind === "form" ? this.dialog.weighingId : undefined;
     if (memberId) await this.call("update_member", { member_id: memberId, ...data });
     else await this.call("add_member", data);
     this.dialog = null;
     this.toast(this.texts.saved);
     await this.load(8);
+    if (weighingId) this.openPicker(weighingId);
   }
 
   async removeMember(memberId: string) {
@@ -158,7 +162,7 @@ export class SmartScalePanel extends LitElement implements Actions {
 
   openDetails(id: string) { this.dialog = { kind: "details", id, token: ++this.tokens }; }
   openPicker(id: string) { this.dialog = { kind: "picker", id, token: ++this.tokens }; }
-  openForm(memberId: string | null) { this.dialog = { kind: "form", memberId, token: ++this.tokens }; }
+  openForm(memberId: string | null, weighingId?: string, choice?: IdentityChoice) { this.dialog = { kind: "form", memberId, weighingId, choice, token: ++this.tokens }; }
   openConfirm(memberId: string) { this.dialog = { kind: "confirm", memberId, token: ++this.tokens }; }
   closeDialog(token: number) { if (this.dialog?.token === token) this.dialog = null; }
 
@@ -184,7 +188,10 @@ export class SmartScalePanel extends LitElement implements Actions {
     const people = Object.keys(ctx.people());
     const pending = people.length && ctx.data.measurements.some((r) => r.pending && !r.ignored);
     return html`${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
-      <section><div class="section-head"><h2>${t.members}</h2></div>
+      <section><div class="section-head"><h2>${t.members}</h2>
+        ${ctx.admin ? [...ctx.identityProviders()].map(([provider, s]) =>
+          s.directory_action ? html`<button class="btn text" @click=${() => { this.dialog = {kind:"directory", provider, action:s.directory_action!, token:++this.tokens}; }}>${t.fromDirectory(t.providers[provider] || s.label)}</button>` :
+          html`<small class="muted">${t.directoryOffline(t.providers[provider] || s.label)}</small>`) : nothing}</div>
         ${people.length ? html`<div class="members">${repeat(people, (pid) => pid, (pid) =>
             html`<ss-member-card .ctx=${ctx} personId=${pid}></ss-member-card>`)}</div>`
           : html`<div class="card empty">${icon("account")}<b>${ctx.data.measurements.length ? t.recordsReady : t.noMembers}</b><span class="muted">${ctx.data.sources?.ms3001 && !ctx.data.measurements.length ? t.xiaomiFirstWeighing : ctx.data.measurements.at(-1)?.ms3001_identity ? t.linkFirstHint : t.noMembersHint}</span>
@@ -199,7 +206,8 @@ export class SmartScalePanel extends LitElement implements Actions {
     switch (d.kind) {
       case "details": return html`<ss-details-dialog .ctx=${ctx} .token=${d.token} weighingId=${d.id}></ss-details-dialog>`;
       case "picker": return html`<ss-picker-dialog .ctx=${ctx} .token=${d.token} weighingId=${d.id}></ss-picker-dialog>`;
-      case "form": return html`<ss-member-form .ctx=${ctx} .token=${d.token} memberId=${d.memberId || ""}></ss-member-form>`;
+      case "directory": return html`<ss-directory-dialog .ctx=${ctx} .token=${d.token} provider=${d.provider} action=${d.action}></ss-directory-dialog>`;
+      case "form": return html`<ss-member-form .choice=${d.choice} weighingId=${d.weighingId || ""} .ctx=${ctx} .token=${d.token} memberId=${d.memberId || ""}></ss-member-form>`;
       case "confirm": return html`<ss-confirm-dialog .ctx=${ctx} .token=${d.token} memberId=${d.memberId}></ss-confirm-dialog>`;
     }
   }

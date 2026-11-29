@@ -80,12 +80,14 @@
         "data": {
           "ble_enabled": "蓝牙直读",
           "cloud_enabled": "同步小米运动健康",
-          "upload_to_mi_fitness": "上传到小米运动健康"
+          "upload_to_mi_fitness": "上传到小米运动健康",
+          "read_directory_once": "读取一次小米运动健康成员名单"
         },
         "data_description": {
           "ble_enabled": "上秤几秒后由 HA 直接读到体重和阻抗，不经过云端。需要秤附近有 HA 的蓝牙适配器或 ESPHome 蓝牙代理。",
           "cloud_enabled": "每 30 分钟从小米运动健康补回蓝牙没收到的称重（秤通过 Wi-Fi 上传的）。在 HA 里指定称重属于谁时，也会尽量同步到运动健康。需要保存小米登录。",
-          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。"
+          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。",
+          "read_directory_once": "在 HA 中保留成员姓名、身份和可用的出生年月、身高及性别，供你选择添加或关联。只用蓝牙也可以勾选。"
         }
       },
       "manual": {
@@ -123,7 +125,8 @@
       "qr_expired": "二维码已过期或扫码被取消，请重新获取",
       "expired_pass": "小米账号登录已失效，请重新登录",
       "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
-      "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。"
+      "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。",
+      "directory_read_failed": "成员名单读取失败，可重试或取消勾选后继续。"
     },
     "abort": {
       "already_configured": "已配置此集成",
@@ -138,6 +141,9 @@
     },
     "progress": {
       "qr_scan": "用微信或米家扫一扫，在手机上确认小米账号登录。确认后请回到当前 HA 窗口。如果微信停在「小米用户中心」，可以直接关闭该页。HA 收到确认后会自动继续。\n\n![小米登录二维码]({image})\n\n二维码约 5 分钟内有效。二维码显示不出来时，可[在新窗口打开登录页]({link})。"
+    },
+    "create_entry": {
+      "scale_ready": "[打开体脂秤](/smart-scale)，查看称重记录或添加家庭成员。"
     }
   },
   "entity": {
@@ -232,6 +238,9 @@
     },
     "linked_elsewhere": {
       "message": "这个小米八电极秤成员已关联给 {name}。"
+    },
+    "provider_already_linked": {
+      "message": "此成员已经关联了该平台的其他身份，请在成员资料中核对。"
     }
   },
   "services": {
@@ -438,6 +447,14 @@
           "name": "成员 ID"
         }
       }
+    },
+    "list_xiaomi_household_identities": {
+      "name": "查看可关联的小米成员",
+      "description": "读取可用于家庭成员关联的账号本人及虚拟成员。"
+    },
+    "link_member_identity": {
+      "name": "关联成员的平台身份",
+      "description": "把一个平台身份关联到已有家庭成员。"
     }
   },
   "device_automation": {

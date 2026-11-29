@@ -41,7 +41,7 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
         from custom_components.smart_scale.core import measurements, timeline
         from custom_components.smart_scale.diagnostics import async_get_config_entry_diagnostics
         binding = {"device": "1234", "uid": "123", "key": "01" * 16, "owner": True, "mac": "020000000001"}
-        entry = await self.add_xiaomi(device_id="1234", binding=binding)
+        entry = await self.add_xiaomi(device_id="1234", binding=binding, member_directory_snapshot=[{"name": "PrivateDirectoryName"}])
         await self.hass.async_block_till_done()
         [household] = self.households()
         member = (await self.hass.services.async_call(DOMAIN, "add_member", {
@@ -58,7 +58,7 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
         for exported in (entry, household):
             report = await async_get_config_entry_diagnostics(self.hass, exported)
             text = repr(report)
-            for secret in ("01" * 16, "020000000001", "1234", "Quinn", member, "81.37", "432.1", "64.29", "27.61",
+            for secret in ("01" * 16, "020000000001", "1234", "PrivateDirectoryName", "Quinn", member, "81.37", "432.1", "64.29", "27.61",
                            "2026-03-04", "05:06:07", "2026-02-03", "02:00:00:00:00:07"):
                 self.assertNotIn(secret, text, exported.title)
             self.assertEqual(report["weighings"]["afu"]["assigned"], 1)
@@ -708,6 +708,52 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(entry.data["ble_enabled"])
             # Signing in only to read the key keeps nothing once Mi Fitness stays off.
             self.assertIsNone(await Store(self.hass, 1, "ms3001_reconcile.session").async_load())
+            await entries.async_unload(entry.entry_id)
+
+    async def test_read_directory_once_and_link_other_platform(self):
+        from homeassistant.helpers.storage import Store
+        from homeassistant.exceptions import HomeAssistantError
+        from custom_components.smart_scale.scales.xiaomi_ms3001 import flow as config_flow
+
+        item = {"device": "1234", "uid": "123", "key": "01"*16, "owner": True, "mac": "020000000001"}
+        rows = [{"accountId": 123, "type": 1}, {"accountId": 45, "type": 2, "name": "Rowan",
+                 "height": 168, "sex": 2, "weightTarget": 48}]
+        entries = self.hass.config_entries
+        with patch.object(config_flow, "load_session", AsyncMock(return_value={"uid": "123"})), patch.object(
+            config_flow, "list_bound_scales", AsyncMock(return_value={"1234": item})
+        ), patch.object(config_flow.FitnessClient, "fetch", AsyncMock(return_value=rows)) as fetch, patch(
+            "custom_components.smart_scale.scales.xiaomi_ms3001.ble_input.setup"
+        ), patch("homeassistant.setup.async_setup_component", AsyncMock(return_value=True)):
+            flow = await entries.flow.async_init(DOMAIN, context={"source": "user"})
+            fid = flow["flow_id"]
+            await entries.flow.async_configure(fid, {"next_step_id": "ms3001"})
+            await entries.flow.async_configure(fid, {"next_step_id": "mi_account"})
+            entry = (await entries.flow.async_configure(fid, {"ble_enabled": True, "cloud_enabled": False,
+                "upload_to_mi_fitness": False, "read_directory_once": True}))["result"]
+            await self.hass.async_block_till_done()
+            async def call(service, data, response=False):
+                result = await self.hass.services.async_call(DOMAIN, service, data, blocking=True, return_response=response)
+                await self.hass.async_block_till_done()
+                return result
+
+            directory = (await call("list_xiaomi_household_identities", {}, True))["members"]
+            self.assertEqual([e["identity"] for e in directory], ["123:0", "123:45"])
+            self.assertEqual(directory[1]["profile"], {"male": False, "height_cm": 168})
+            fetch.assert_awaited_once_with("account/list", {"uid": 123, "did": "1234"}, retry=False)
+            self.assertIsNone(await Store(self.hass, 1, "ms3001_reconcile.session").async_load())
+            profile = {"name": "Local", "sex": "male", "height_cm": 171, "birth_year": 1990}
+            mid = (await call("add_member", {**profile, "ms3001_person": "123:45"}, True))["member_id"]
+            link = {"member_id": mid, "provider": "other_platform", "identity": "123:45"}
+            await call("link_member_identity", link)
+            await call("link_member_identity", link)
+            with self.assertRaises(HomeAssistantError):
+                await call("link_member_identity", {**link, "identity": "different"})
+            with self.assertRaises(HomeAssistantError):
+                await call("add_member", {**profile, "identity_links": {"other_platform": "123:45"}})
+            await call("update_member", {**profile, "member_id": mid, "name": "Renamed"})
+            member = (await call("list_measurements", {}, True))["members"][mid]
+            self.assertEqual(member["identity_links"], {"xiaomi_mi_fitness": "123:45", "other_platform": "123:45"})
+            self.assertEqual((member["name"], member["height_cm"]), ("Renamed", 171))
             await entries.async_unload(entry.entry_id)
 
     async def test_afu_added_by_hand_while_someone_stands_on_it(self):
