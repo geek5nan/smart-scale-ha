@@ -209,6 +209,8 @@
     "remove": "删除成员",
     "undo": "撤销",
     "retry": "重试",
+    "singleAssignmentHint": "选择成员仅更改本次称重的归属。要让同一小米身份的称重自动归档，请在成员资料中关联小米身份。",
+    "linkXiaomiMember": "关联小米成员",
     "reassign": "这次称重属于",
     "assigned": "已归属给 {0}",
     "unassignedToast": "已改为待确认",

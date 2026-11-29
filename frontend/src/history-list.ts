@@ -39,7 +39,10 @@ export class HistoryList extends LitElement {
               ${pid ? html`<span class="avatar sm">${initial(people[pid])}</span><span>${people[pid]}</span>`
                 : r.pending ? html`<span class="avatar sm ghost">?</span><span class="muted">${t.unassigned}</span>`
                 : html`<span class="avatar sm ghost">${initial(r.person_name)}</span><span class="muted">${r.person_name || ""} · ${t.unlinked}</span>`}
-            </button></span>
+            </button>
+              ${pid && ctx.admin && r.ms3001_identity && !ctx.member(pid)?.ms3001_person
+                ? html`<button class="btn text" @click=${() => ctx.actions.openForm(pid)}>${t.linkXiaomiMember}</button>` : nothing}
+            </span>
             <span class="c-source"><span class="badge">${ctx.sourceLabel(r)}</span></span>
             <span class="c-weight num right">${fmt("weight", r.weight_kg)}</span>
             <span class="c-fat num right">${r.metrics.body_fat != null ? fmt("body_fat", r.metrics.body_fat) : ""}</span>

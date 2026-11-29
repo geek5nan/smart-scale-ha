@@ -209,6 +209,8 @@
     "remove": "Remove member",
     "undo": "Undo",
     "retry": "Retry",
+    "singleAssignmentHint": "Choosing someone assigns this weighing only. To match future weighings, link their Xiaomi identity in the household member’s profile.",
+    "linkXiaomiMember": "Link Xiaomi member",
     "reassign": "This weighing belongs to",
     "assigned": "Assigned to {0}",
     "unassignedToast": "Moved back to pending",

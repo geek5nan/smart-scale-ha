@@ -17,6 +17,7 @@ export interface Weighing {
   weight_kg: number;
   person: string | null;
   person_name?: string | null;
+  ms3001_identity?: string | null;
   pending: boolean;
   ignored?: boolean;
   stored?: boolean;            // kept in Home Assistant's own store (scales without on-device identity)
