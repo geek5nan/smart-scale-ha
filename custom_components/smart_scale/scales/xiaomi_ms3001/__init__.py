@@ -54,7 +54,7 @@ def register_household_source(hass, entry):
         async_dispatcher_send(hass, timeline.SIGNAL)
 
     entry.async_on_unload(timeline.register(hass, ms3001_household.SOURCE, ms3001_household.provider(hass),
-                                            assign=ms3001_household.claim, info=lambda: ms3001_household.info(hass),
+                                            assign=ms3001_household.claim, info=lambda: ms3001_household.info(hass, entry.entry_id),
                                             details=lambda weighing_id: ms3001_household.details(hass, weighing_id)))
     entry.async_on_unload(async_dispatcher_connect(hass, history.DOMAIN, changed))
     entry.async_on_unload(changed)

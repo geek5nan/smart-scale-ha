@@ -236,7 +236,7 @@ def _snake(name: str) -> str:
     return "".join("_" + c.lower() if c.isupper() else c for c in name)
 
 
-def info(hass) -> dict:
+def info(hass, entry_id: str) -> dict:
     """For the panel: the scale members to link to, and whether pending weighings are claimed in Mi Fitness."""
     persons, names = directory(hass)
     choices = {ident: name or label(hass, ident) for ident, name in names.items()}
@@ -244,6 +244,7 @@ def info(hass) -> dict:
         if (ident := record_identity(record, persons)) and ident not in choices:
             choices[ident] = label(hass, ident)
     return {"label": "Xiaomi 8-electrode", "identity_provider": "xiaomi_mi_fitness",
+            "config_entry_id": entry_id,
             "directory_action": DIRECTORY_ACTION if hass.services.has_service(DOMAIN, DIRECTORY_ACTION) else None, "link_choices": choices,
             "unnamed_identities": [ident for ident in choices if not names.get(ident)], "claim": claimable(hass)}
 

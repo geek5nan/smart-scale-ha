@@ -275,7 +275,8 @@
     "birthYearLabel": "Birth year",
     "settings": "Settings",
     "integrationSettings": "Smart Scale settings",
-    "deviceSettings": "{0} settings"
+    "deviceSettings": "{0} settings",
+    "configureDirectory": "Set up member import from {0}"
   },
   "params": {
     "weight": "Weight",

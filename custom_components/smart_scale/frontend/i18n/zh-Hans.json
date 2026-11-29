@@ -275,7 +275,8 @@
     "birthYearLabel": "出生年份",
     "settings": "设置",
     "integrationSettings": "Smart Scale 集成设置",
-    "deviceSettings": "{0}设置"
+    "deviceSettings": "{0}设置",
+    "configureDirectory": "设置{0}成员导入"
   },
   "params": {
     "weight": "体重",

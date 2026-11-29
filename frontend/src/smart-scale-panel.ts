@@ -23,6 +23,8 @@ type Dialog =
   | { kind: "form"; weighingId?: string; choice?: IdentityChoice; memberId: string | null; token: number }
   | { kind: "confirm"; memberId: string; token: number };
 
+const integrationPath = "/config/integrations/integration/smart_scale";
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 @customElement("smart-scale-panel")
@@ -174,7 +176,12 @@ export class SmartScalePanel extends LitElement implements Actions {
       ${this.narrow ? html`<button class="iconbtn" aria-label="Menu"
         @click=${() => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }))}>${icon("menu")}</button>` : nothing}
       <h1>${t.title}</h1>
-      ${this.ctx?.admin ? html`<button class="btn tonal" @click=${() => this.openForm(null)}>${icon("plus")}<span class="header-add-label">${t.add}</span></button>` : nothing}
+      ${this.ctx?.admin ? html`<button class="btn tonal" popovertarget="scale-settings">${t.settings}</button>
+        <nav id="scale-settings" popover aria-label=${t.settings}>
+          <a href=${integrationPath}>${t.integrationSettings}</a>
+          ${(this.ctx.data.scales || []).map(scale => html`<a href=${`/config/devices/device/${encodeURIComponent(scale.id)}`}>${scale.name}</a>`)}
+        </nav>` : nothing}
+      ${this.ctx?.admin && Object.keys(this.ctx.people()).length ? html`<button class="btn tonal" @click=${() => this.openForm(null)}>${icon("plus")}<span class="header-add-label">${t.add}</span></button>` : nothing}
     </header>`;
   }
 
@@ -187,19 +194,20 @@ export class SmartScalePanel extends LitElement implements Actions {
     if (!ctx) return html`<section><div class="members"><div class="skeleton"></div><div class="skeleton"></div></div></section>`;
     const people = Object.keys(ctx.people());
     const pending = people.length && ctx.data.measurements.some((r) => r.pending && !r.ignored);
-    return html`${ctx.admin ? html`<nav class="settings-links" aria-label=${t.settings}>
-        <a href="/config/integrations/integration/smart_scale">${t.integrationSettings}</a>
-        ${(ctx.data.scales || []).map(scale => html`<a href=${`/config/devices/device/${encodeURIComponent(scale.id)}`}> ${t.deviceSettings(scale.name)}</a>`)}
-      </nav>` : nothing}
-      ${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
-      <section><div class="section-head"><h2>${t.members}</h2>
-        ${ctx.admin ? [...ctx.identityProviders()].map(([provider, s]) =>
-          s.directory_action ? html`<button class="btn text" @click=${() => { this.dialog = {kind:"directory", provider, action:s.directory_action!, token:++this.tokens}; }}>${t.fromDirectory(t.providers[provider] || s.label)}</button>` :
-          html`<small class="muted">${t.directoryOffline(t.providers[provider] || s.label)}</small>`) : nothing}</div>
+    const directoryButtons = ctx.admin ? [...ctx.identityProviders()].map(([provider, source]) => {
+      const name = t.providers[provider] || source.label;
+      if (source.directory_action) return html`<button class="btn tonal" @click=${() => {
+        this.dialog = {kind: "directory", provider, action: source.directory_action!, token: ++this.tokens};
+      }}>${t.fromDirectory(name)}</button>`;
+      return source.config_entry_id ? html`<a class="btn tonal" href=${`${integrationPath}#config_entry=${encodeURIComponent(source.config_entry_id)}`}
+        title=${t.directoryOffline(name)}>${t.configureDirectory(name)}</a>` : nothing;
+    }) : nothing;
+    return html`${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
+      <section><div class="section-head"><h2>${t.members}</h2>${people.length ? directoryButtons : nothing}</div>
         ${people.length ? html`<div class="members">${repeat(people, (pid) => pid, (pid) =>
             html`<ss-member-card .ctx=${ctx} personId=${pid}></ss-member-card>`)}</div>`
           : html`<div class="card empty">${icon("account")}<b>${ctx.data.measurements.length ? t.recordsReady : t.noMembers}</b><span class="muted">${ctx.data.sources?.ms3001 && !ctx.data.measurements.length ? t.xiaomiFirstWeighing : ctx.data.measurements.at(-1)?.ms3001_identity ? t.linkFirstHint : t.noMembersHint}</span>
-            ${ctx.admin ? html`<button class="btn filled" style="margin-top:8px" @click=${() => this.openForm(null)}>${icon("plus")}${t.addFirst}</button>` : nothing}</div>`}
+            ${ctx.admin ? html`<div class="member-actions"><button class="btn filled" @click=${() => this.openForm(null)}>${icon("plus")}${t.addFirst}</button>${directoryButtons}</div>` : nothing}</div>`}
       </section>
       <section><ss-history-list .ctx=${ctx}></ss-history-list></section>`;
   }

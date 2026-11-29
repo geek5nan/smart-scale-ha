@@ -50,6 +50,7 @@ export interface SourceInfo {
   label?: string;
   identity_provider?: string;
   directory_action?: string;
+  config_entry_id?: string;
   unnamed_identities?: string[];
   link_choices?: Record<string, string>;
   claim?: boolean;
