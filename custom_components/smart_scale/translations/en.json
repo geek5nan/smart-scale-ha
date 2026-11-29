@@ -25,12 +25,11 @@
         }
       },
       "reconfigure": {
-        "title": "Xiaomi 8-Electrode Body Composition Scale",
-        "description": "What do you want to change?",
+        "title": "Manage this Xiaomi scale",
+        "description": "To add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
-          "sources": "Data sources (Bluetooth, Mi Fitness, uploads)",
-          "mi_account": "Get the Bluetooth key again from the Xiaomi account",
-          "manual": "Enter the Bluetooth key yourself"
+          "sources": "Weighing data and member import",
+          "update_binding": "Update this scale’s Bluetooth key"
         }
       },
       "afu_confirm": {
@@ -75,8 +74,8 @@
         }
       },
       "sources": {
-        "title": "Where data comes from",
-        "description": "When adding a scale by signing in, reaching this page means Home Assistant found your bound 8-electrode scale. Choose your data sources and submit.\n\nPick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.\n\nAfter setup, open Body scale in the HA sidebar to see weighings and add household members.",
+        "title": "Weighing data and member import",
+        "description": "Choose how Home Assistant receives weighings from this scale. Enable Bluetooth, Mi Fitness sync, or both.",
         "data": {
           "ble_enabled": "Read over Bluetooth",
           "cloud_enabled": "Sync with Mi Fitness",
@@ -108,6 +107,14 @@
         "title": "Choose the AFU scale",
         "data": {
           "address": "Scale"
+        }
+      },
+      "update_binding": {
+        "title": "Update this scale’s Bluetooth key",
+        "description": "Choose how to get the key for this scale.",
+        "menu_options": {
+          "mi_account": "Get it from the Xiaomi account linked to this scale",
+          "manual": "Enter an existing Bluetooth key"
         }
       }
     },

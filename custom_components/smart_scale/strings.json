@@ -25,12 +25,11 @@
         }
       },
       "reconfigure": {
-        "title": "小米八电极体脂秤",
-        "description": "要修改什么？",
+        "title": "Manage this Xiaomi scale",
+        "description": "To add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
-          "sources": "数据来源（蓝牙、小米运动健康、上传）",
-          "mi_account": "从小米账号重新取得蓝牙密钥",
-          "manual": "手动填写蓝牙密钥"
+          "sources": "Weighing data and member import",
+          "update_binding": "Update this scale’s Bluetooth key"
         }
       },
       "afu_confirm": {
@@ -75,8 +74,8 @@
         }
       },
       "sources": {
-        "title": "数据从哪里来",
-        "description": "通过小米账号添加时，看到此页表示 HA 已找到你绑定的八电极秤。请选择称重数据来源，然后提交。\n\n至少选一项。两项都开时，蓝牙负责实时，运动健康负责补漏。\n\n添加完成后，从 HA 侧边栏打开「体脂秤」查看记录、添加成员。",
+        "title": "Weighing data and member import",
+        "description": "Choose how Home Assistant receives weighings from this scale. Enable Bluetooth, Mi Fitness sync, or both.",
         "data": {
           "ble_enabled": "蓝牙直读",
           "cloud_enabled": "同步小米运动健康",
@@ -108,6 +107,14 @@
         "title": "选择阿福秤",
         "data": {
           "address": "秤"
+        }
+      },
+      "update_binding": {
+        "title": "Update this scale’s Bluetooth key",
+        "description": "Choose how to get the key for this scale.",
+        "menu_options": {
+          "mi_account": "Get it from the Xiaomi account linked to this scale",
+          "manual": "Enter an existing Bluetooth key"
         }
       }
     },

@@ -264,7 +264,7 @@
     },
     "optionalMonth": "Add birth month (optional)",
     "fromDirectory": "Add or link from {0}",
-    "directoryOffline": "Under Reconfigure → Data sources, select “Read {0} members once” to import members.",
+    "directoryOffline": "Under Reconfigure → Weighing data and member import, select “Read {0} members once” to import members.",
     "pickCloud": "Choose a cloud member",
     "pickLocal": "Choose a household member or create one.",
     "emptyDirectory": "The device member directory is empty.",

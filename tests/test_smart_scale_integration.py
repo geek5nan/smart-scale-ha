@@ -671,6 +671,9 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
             # Reconfigure: a new key for the same scale; the sources stay as they were.
             flow = await entries.flow.async_init(DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
             fid = flow["flow_id"]
+            self.assertEqual(flow["menu_options"], ["sources", "update_binding"])
+            keys = await configure(fid, {"next_step_id": "update_binding"})
+            self.assertEqual(keys["menu_options"], ["mi_account", "manual"])
             await configure(fid, {"next_step_id": "manual"})
             self.assertEqual((await configure(fid, {**fields, "device_id": "4321"}))["errors"], {"device_id": "different_device"})
             done = await configure(fid, {**fields, "key": "02" * 16})

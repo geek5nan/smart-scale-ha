@@ -25,12 +25,11 @@
         }
       },
       "reconfigure": {
-        "title": "小米八电极体脂秤",
-        "description": "要修改什么？",
+        "title": "管理当前小米秤",
+        "description": "要添加其他设备，请关闭此窗口，在 Smart Scale 集成页选择「添加条目」。",
         "menu_options": {
-          "sources": "数据来源（蓝牙、小米运动健康、上传）",
-          "mi_account": "从小米账号重新取得蓝牙密钥",
-          "manual": "手动填写蓝牙密钥"
+          "sources": "称重数据与成员导入",
+          "update_binding": "更新这台秤的蓝牙密钥"
         }
       },
       "afu_confirm": {
@@ -75,8 +74,8 @@
         }
       },
       "sources": {
-        "title": "数据从哪里来",
-        "description": "通过小米账号添加时，看到此页表示 HA 已找到你绑定的八电极秤。请选择称重数据来源，然后提交。\n\n至少选一项。两项都开时，蓝牙负责实时，运动健康负责补漏。\n\n添加完成后，从 HA 侧边栏打开「体脂秤」查看记录、添加成员。",
+        "title": "称重数据与成员导入",
+        "description": "选择 HA 如何接收这台秤的记录。蓝牙直读和运动健康同步至少开启一项。",
         "data": {
           "ble_enabled": "蓝牙直读",
           "cloud_enabled": "同步小米运动健康",
@@ -108,6 +107,14 @@
         "title": "选择阿福秤",
         "data": {
           "address": "秤"
+        }
+      },
+      "update_binding": {
+        "title": "更新这台秤的蓝牙密钥",
+        "description": "选择获取当前秤密钥的方式。",
+        "menu_options": {
+          "mi_account": "从绑定这台秤的小米账号获取",
+          "manual": "输入已有的蓝牙密钥"
         }
       }
     },

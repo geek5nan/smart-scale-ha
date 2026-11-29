@@ -38,7 +38,7 @@ With “Upload to Mi Fitness” also on, weighings HA received over Bluetooth th
 
 ## Changing the configuration
 
-Settings > Devices & services > Smart Scale > ⋮ on the “Xiaomi” entry > Reconfigure. You can change the data sources, fetch the Bluetooth key again, or enter it yourself.
+Settings > Devices & services > Smart Scale > ⋮ on the “Xiaomi” entry > Reconfigure. Choose Weighing data and member import for everyday settings. Under Update this scale’s Bluetooth key, retrieve it from the account or enter it manually. To add another device, use Add entry on the integration page.
 
 ## Entities
 

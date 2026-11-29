@@ -264,7 +264,7 @@
     },
     "optionalMonth": "补充出生月份（选填）",
     "fromDirectory": "从{0}添加或关联",
-    "directoryOffline": "在秤的「重新配置 → 数据来源」勾选「读取一次{0}成员名单」即可导入。",
+    "directoryOffline": "在秤的「重新配置 → 称重数据与成员导入」勾选「读取一次{0}成员名单」即可导入。",
     "pickCloud": "选择云端成员",
     "pickLocal": "请选择家庭成员，或新建一位成员。",
     "emptyDirectory": "这个账号的设备成员名单为空。",

@@ -68,7 +68,10 @@ class Ms3001Flow(XiaomiAccountFlow):
         return self.async_show_menu(step_id="ms3001", menu_options=["mi_account", "manual"])
 
     async def async_step_ms3001_reconfigure(self, user_input=None):
-        return self.async_show_menu(step_id="reconfigure", menu_options=["sources", "mi_account", "manual"])
+        return self.async_show_menu(step_id="reconfigure", menu_options=["sources", "update_binding"])
+
+    async def async_step_update_binding(self, user_input=None):
+        return self.async_show_menu(step_id="update_binding", menu_options=["mi_account", "manual"])
 
     async def async_step_mi_account(self, user_input=None):
         self.fetching_binding = True
