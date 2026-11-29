@@ -29,6 +29,8 @@ To try it in a real Home Assistant, build the panel, then copy or symlink `custo
 
 Pushes and pull requests run the Python tests, the panel type check and build, [hassfest](https://developers.home-assistant.io/blog/2020/04/16/hassfest/) and HACS validation in GitHub Actions. Publishing a release runs a workflow that builds the panel and attaches the whole integration as `smart_scale.zip`, which is what HACS installs.
 
+For a pre-release installation, download the `smart-scale-test-package` artifact from a successful CI run. Extract the enclosed `smart_scale.zip` into `config/custom_components/smart_scale/` and restart the test instance.
+
 ## Contributing
 
 The repository follows [GitHub flow](https://docs.github.com/en/get-started/using-github/github-flow):
