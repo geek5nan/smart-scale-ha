@@ -26,8 +26,10 @@ export class PickerDialog extends ModalDialog {
         <span class="who">${name}${sub ? html`<div class="muted small">${sub}</div>` : nothing}</span>${pid === current ? icon("check") : nothing}</button>`;
     return html`<div class="dlg">
       <div><h3>${t.reassign}</h3><p class="small">${ctx.when(record.measured_at)} · ${fmt("weight", record.weight_kg)}</p></div>
+      ${record.ms3001_identity ? html`<p class="muted small">${t.singleAssignmentHint}</p>` : nothing}
       <div class="picker">
         ${Object.entries(ctx.people()).map(([pid, name]) => option(pid, name, latest[pid] != null ? fmt("weight", latest[pid]) : ""))}
+        ${ctx.admin ? html`<button class="pick" @click=${() => ctx.actions.openForm(null, this.weighingId)}>${icon("plus")}${t.add}</button>` : nothing}
         ${option("", t.unassigned)}
       </div>
       <div class="dlg-actions"><button class="btn text" @click=${() => this.close()}>${t.cancel}</button></div>

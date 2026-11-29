@@ -57,6 +57,15 @@ A claim SHALL remove a pending item only after both cloud views positively ident
 - **WHEN** both views uniquely identify the intended report and an interrupted claim is retried
 - **THEN** at most one confirmed member record remains and a previously completed cleanup is not repeated.
 
+### Requirement: Optional member directory for onboarding
+
+An administrator SHALL be able to read the account holder and virtual members for the selected scale once while configuring Bluetooth-only operation, without retaining a cloud session. With cloud sync enabled, opening the directory SHALL read the current list. The directory SHALL supply available profile hints only for explicitly creating a member and SHALL be excluded from diagnostics.
+
+#### Scenario: Initialize or link a member
+
+- **WHEN** the administrator selects a directory entry
+- **THEN** they can confirm a new local member or explicitly link an existing one without replacing its profile. Display names and weights alone never establish links.
+
 ## Verification
 
 [test_ms3001_cloud_sync.py](../../../tests/test_ms3001_cloud_sync.py) · [test_ms3001_claims.py](../../../tests/test_ms3001_claims.py) · [test_ms3001_reconcile.py](../../../tests/test_ms3001_reconcile.py) · [test_xiaomi_login.py](../../../tests/test_xiaomi_login.py)

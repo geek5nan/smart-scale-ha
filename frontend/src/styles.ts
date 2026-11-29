@@ -22,6 +22,8 @@ export const shared = css`
   header h1 { flex:1; margin:0; font-size:20px; font-weight:400; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   header .iconbtn { color:inherit; }
   main { max-width:1180px; margin:0 auto; padding:var(--gap) var(--gap) 48px; display:flex; flex-direction:column; gap:28px; }
+  .member-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:8px; }
+  a.btn { text-decoration:none; }
   .section-head { display:flex; align-items:center; gap:12px; margin:0 4px 12px; min-height:32px; }
   h2 { margin:0; font-size:15px; font-weight:500; color:var(--muted); letter-spacing:.02em; flex:1; }
   .card { background:var(--surface); border-radius:var(--radius); border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--line));
@@ -133,7 +135,7 @@ export const shared = css`
 
   /* Empty and loading */
   .empty { padding:40px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .empty .icon { width:48px; height:48px; color:var(--muted); opacity:.6; }
+  .empty > .icon { width:48px; height:48px; color:var(--muted); opacity:.6; }
   .empty b { font-weight:500; font-size:16px; }
   .skeleton { height:340px; border-radius:var(--radius); background:linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--muted) 10%, var(--surface)) 50%, var(--surface) 100%);
     background-size:200% 100%; animation:shimmer 1.4s ease-in-out infinite; border:1px solid var(--line); }

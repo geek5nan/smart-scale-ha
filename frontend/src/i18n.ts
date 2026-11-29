@@ -22,5 +22,5 @@ export function loadTexts(language: "zh" | "en"): Promise<Texts> {
   const here = new URL(import.meta.url);
   return (loaded[language] ||= fetch(new URL(`i18n/${FILES[language]}.json${here.search}`, here))
     .then((r) => r.json())
-    .then((d) => ({ ...(compile(d.panel) as object), params: d.params, sources: d.backend.sources })));
+    .then((d) => ({ ...(compile(d.panel) as object), params: d.params, sources: d.backend.sources, identityOwner: compile(d.backend.identity_owner), identityMember: compile(d.backend.identity_member) })));
 }

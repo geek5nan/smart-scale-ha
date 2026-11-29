@@ -73,4 +73,4 @@ class AfuFlow:
                 brand, data={**brand.data, "addresses": [*brand.data.get("addresses", []), self.afu_address]})
             return self.async_abort(reason="afu_added")
         await self.async_set_unique_id(MODEL_AFU, raise_on_progress=False)
-        return self.async_create_entry(title=await i18n.async_text(self.hass, "titles.afu"), data={"model": MODEL_AFU, "addresses": [self.afu_address]})
+        return self.async_create_entry(description="scale_ready", title=await i18n.async_text(self.hass, "titles.afu"), data={"model": MODEL_AFU, "addresses": [self.afu_address]})

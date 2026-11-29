@@ -3,6 +3,7 @@ export interface Hass {
   language: string;
   user?: { is_admin: boolean };
   states: Record<string, { attributes: Record<string, unknown> }>;
+  callApi<T>(method: string, path: string, data?: Record<string,unknown>): Promise<T>;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
   connection: { subscribeEvents(callback: (event: unknown) => void, eventType: string): Promise<() => void> };
 }
@@ -17,6 +18,7 @@ export interface Weighing {
   weight_kg: number;
   person: string | null;
   person_name?: string | null;
+  ms3001_identity?: string | null;
   pending: boolean;
   ignored?: boolean;
   stored?: boolean;            // kept in Home Assistant's own store (scales without on-device identity)
@@ -33,18 +35,30 @@ export interface Member {
   birth_month?: number;
   height_cm?: number;
   reference_weight_kg?: number;
+  identity_links?: Record<string, string>;
   [link: string]: unknown;     // e.g. ms3001_person: the member's identity on a scale
 }
 
 /** What a weighing source tells the panel: how members link to it. */
+export interface IdentityChoice {
+  provider: string;
+  identity: string;
+  name: string;
+  profile?: Partial<Pick<Member, "male" | "birth_year" | "birth_month" | "height_cm">>;
+}
+
 export interface SourceInfo {
   label?: string;
-  link_field?: string;
+  identity_provider?: string;
+  directory_action?: string;
+  config_entry_id?: string;
+  unnamed_identities?: string[];
   link_choices?: Record<string, string>;
   claim?: boolean;
 }
 
 export interface Data {
+  scales?: {id: string; name: string}[];
   measurements: Weighing[];
   people: Record<string, string>;
   members: Record<string, Member>;

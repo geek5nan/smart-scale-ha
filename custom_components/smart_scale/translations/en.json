@@ -25,17 +25,16 @@
         }
       },
       "reconfigure": {
-        "title": "Xiaomi 8-Electrode Body Composition Scale",
-        "description": "What do you want to change?",
+        "title": "Manage this Xiaomi scale",
+        "description": "[Open the Body scale panel](/smart-scale) and choose Settings to manage weighing data and member import.\n\nTo add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
-          "sources": "Data sources (Bluetooth, Mi Fitness, uploads)",
-          "mi_account": "Get the Bluetooth key again from the Xiaomi account",
-          "manual": "Enter the Bluetooth key yourself"
+          "sources": "Weighing data and member import",
+          "update_binding": "Update this scale’s Bluetooth key"
         }
       },
       "afu_confirm": {
         "title": "AFU × Welland A1 body scale",
-        "description": "Home Assistant connects to this scale over Bluetooth. After adding it, register household members in the sidebar “Body scale” panel: Home Assistant recognises who stepped on by weight, sends that person's profile to the scale to measure impedance, and works out body fat and more."
+        "description": "Home Assistant connects to this scale over Bluetooth. After adding it, register household members in the sidebar “Body scale” panel: Home Assistant recognises who stepped on by weight, sends that person's profile to the scale to measure impedance, and works out body fat and more.\n\nAfter setup, open Body scale in the HA sidebar to see weighings and add household members."
       },
       "choose_scale": {
         "title": "Choose the scale",
@@ -45,14 +44,15 @@
         }
       },
       "login_method": {
-        "title": "Sign in to Mi Fitness",
+        "title": "Sign in to the Xiaomi account that owns this scale",
+        "description": "First bind this scale in Mi Fitness, then sign in with the same account. Scan with WeChat or Xiaomi Home.",
         "menu_options": {
-          "qr": "Scan with Xiaomi Home (recommended)",
+          "qr": "Scan with WeChat or Xiaomi Home",
           "login": "Account and password"
         }
       },
       "qr": {
-        "title": "Sign in by scanning with Xiaomi Home"
+        "title": "Scan to sign in to your Xiaomi account"
       },
       "retry_directory": {
         "title": "Retry binding directory",
@@ -74,17 +74,19 @@
         }
       },
       "sources": {
-        "title": "Where data comes from",
-        "description": "Pick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.",
+        "title": "Weighing data and member import",
+        "description": "Choose how Home Assistant receives weighings from this scale. Enable Bluetooth, Mi Fitness sync, or both.",
         "data": {
           "ble_enabled": "Read over Bluetooth",
           "cloud_enabled": "Sync with Mi Fitness",
-          "upload_to_mi_fitness": "Upload to Mi Fitness"
+          "upload_to_mi_fitness": "Upload to Mi Fitness",
+          "read_directory_once": "Read Mi Fitness members once"
         },
         "data_description": {
           "ble_enabled": "Home Assistant reads weight and impedance a few seconds after you step on, without the cloud. Needs a Bluetooth adapter or ESPHome Bluetooth proxy near the scale.",
           "cloud_enabled": "Every 30 minutes, fetch weighings Bluetooth missed (the scale uploads them over Wi-Fi). When you assign a weighing in Home Assistant, it is also synced to Mi Fitness where possible. Keeps a Xiaomi sign-in.",
-          "upload_to_mi_fitness": "Upload weighings only Home Assistant received, so the phone app stays complete. Applies from now on, not to earlier weighings. Needs Mi Fitness sync."
+          "upload_to_mi_fitness": "Upload weighings only Home Assistant received, so the phone app stays complete. Applies from now on, not to earlier weighings. Needs Mi Fitness sync.",
+          "read_directory_once": "Keep names, identities and available birth month/year, sex and height in HA for optional linking. Works with Bluetooth only."
         }
       },
       "manual": {
@@ -106,6 +108,14 @@
         "data": {
           "address": "Scale"
         }
+      },
+      "update_binding": {
+        "title": "Update this scale’s Bluetooth key",
+        "description": "Choose how to get the key for this scale.",
+        "menu_options": {
+          "mi_account": "Get it from the Xiaomi account linked to this scale",
+          "manual": "Enter an existing Bluetooth key"
+        }
       }
     },
     "error": {
@@ -122,10 +132,12 @@
       "qr_expired": "The code expired or the scan was cancelled; get a new one",
       "expired_pass": "The Xiaomi sign-in is no longer valid; sign in again",
       "no_source": "Pick at least one: Bluetooth or Mi Fitness sync.",
-      "afu_not_found": "No AFU scale found. Make sure someone is standing on it with the display lit and a Home Assistant Bluetooth proxy is nearby, then submit again."
+      "afu_not_found": "No AFU scale found. Make sure someone is standing on it with the display lit and a Home Assistant Bluetooth proxy is nearby, then submit again.",
+      "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
     },
     "abort": {
       "already_configured": "已配置此集成",
+      "reconfigure_successful": "Xiaomi scale setup is complete. Return to the Body scale panel.",
       "reauth_successful": "Signed in again",
       "afu_no_options": "AFU scales have no options.",
       "no_owned_scales": "This Xiaomi account has not bound a Xiaomi 8-Electrode Body Composition Scale (XMTZC01YM) itself. Sign in with the account that bound the scale in Mi Fitness.",
@@ -135,7 +147,10 @@
       "afu_added": "Added this AFU scale under “AFU × Welland”."
     },
     "progress": {
-      "qr_scan": "Scan the code below with the Xiaomi Home app's scanner and confirm on the phone. This page continues by itself once you confirm.\n\n![Xiaomi sign-in code]({image})\n\nThe code is valid for about five minutes. If it does not show, [open the sign-in page in a new window]({link})."
+      "qr_scan": "Scan with WeChat or Xiaomi Home and confirm the Xiaomi sign-in on your phone. Then return to this Home Assistant window. If WeChat opens the Xiaomi Account Center, you can close that page. Home Assistant continues automatically when it receives confirmation.\n\n![Xiaomi sign-in code]({image})\n\nThe code is valid for about five minutes. If it does not show, [open the sign-in page in a new window]({link})."
+    },
+    "create_entry": {
+      "scale_ready": "[Open Body scale](/smart-scale) to see weighings or add household members."
     }
   },
   "entity": {
@@ -230,6 +245,9 @@
     },
     "linked_elsewhere": {
       "message": "This Xiaomi 8-electrode scale member is already linked to {name}."
+    },
+    "provider_already_linked": {
+      "message": "This member already has an identity on this platform. Review it in their profile."
     }
   },
   "services": {
@@ -436,6 +454,14 @@
           "name": "Member ID"
         }
       }
+    },
+    "list_xiaomi_household_identities": {
+      "name": "List linkable Mi Fitness members",
+      "description": "Read the account owner and virtual members available for household linking."
+    },
+    "link_member_identity": {
+      "name": "Link a member identity",
+      "description": "Link a platform identity to an existing household member."
     }
   },
   "device_automation": {

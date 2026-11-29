@@ -32,8 +32,14 @@
     "diff": "差 {0} kg",
     "sinceLast": "较上次",
     "nobody": "还没有称重",
+    "recordsReady": "已收到称重记录",
+    "linkFirstHint": "这次称重属于谁？添加家庭成员后，可以在表单中关联秤识别的小米身份。",
+    "suggestIdentity": "最近一次称重：{0}，{1}，秤识别为「{2}」。如果是这位成员本人，可选用该身份，保存后生效。",
+    "useLatestWeight": "使用最近读数 {0} 作为参考体重",
+    "useIdentity": "选用这个小米身份",
     "noMembers": "还没有家庭成员",
-    "noMembersHint": "添加成员后，称重会按体重自动归属。",
+    "xiaomiFirstWeighing": "小米秤已添加。用蓝牙直读前，请先彻底退出手机上的小米运动健康，再上秤。称完可在下方历史里查看记录。想看个人历史时，添加家庭成员并关联报告里的小米身份即可。",
+    "noMembersHint": "添加家庭成员，用于查看每个人的称重历史。",
     "addFirst": "添加第一位成员",
     "noHistory": "没有符合条件的称重",
     "trendEmpty": "再称一次后显示趋势",
@@ -209,6 +215,8 @@
     "remove": "删除成员",
     "undo": "撤销",
     "retry": "重试",
+    "singleAssignmentHint": "选择成员仅更改本次称重的归属。要让同一小米身份的称重自动归档，请在成员资料中关联小米身份。",
+    "linkXiaomiMember": "关联小米成员",
     "reassign": "这次称重属于",
     "assigned": "已归属给 {0}",
     "unassignedToast": "已改为待确认",
@@ -230,7 +238,7 @@
       "referenceHint": "首次称重前用来自动识别是谁；之后以最近一次称重为准",
       "ms3001_person": "小米八电极秤成员",
       "noLink": "不关联",
-      "noLinkChoices": "还没有可选的小米运动健康成员。在“小米”条目的“重新配置 → 数据来源”里打开“同步小米运动健康”后，这里会列出成员。"
+      "noLinkChoices": "暂时没有可关联的小米身份。完成一次秤能识别成员的体成分测量后，再回来关联；已开启运动健康同步时也可从云端读取成员。"
     },
     "month": "{0} 月",
     "age": "{0} 岁",
@@ -250,7 +258,46 @@
       "bone_mass": "骨量",
       "body_water": "水分率",
       "basal_metabolism": "基础代谢"
-    }
+    },
+    "providers": {
+      "xiaomi_mi_fitness": "小米运动健康"
+    },
+    "optionalMonth": "补充出生月份（选填）",
+    "fromDirectory": "从{0}添加或关联",
+    "directoryOffline": "在秤的「重新配置 → 称重数据与成员导入」勾选「读取一次{0}成员名单」即可导入。",
+    "pickCloud": "选择云端成员",
+    "pickLocal": "请选择家庭成员，或新建一位成员。",
+    "emptyDirectory": "这个账号的设备成员名单为空。",
+    "linked": "已关联",
+    "loadingDirectory": "读取中…",
+    "accountOwner": "账号本人",
+    "linkTo": "关联到「{0}」",
+    "birthYearLabel": "出生年份",
+    "settings": "设置",
+    "integrationSettings": "Smart Scale 集成设置",
+    "deviceSettings": "{0}设置",
+    "configureDirectory": "设置{0}成员导入",
+    "sourceSettings": "称重数据与成员导入",
+    "sourceFields": {
+      "ble_enabled": "蓝牙直读",
+      "cloud_enabled": "同步小米运动健康",
+      "upload_to_mi_fitness": "上传到小米运动健康",
+      "read_directory_once": "读取一次小米运动健康成员名单"
+    },
+    "sourceErrors": {
+      "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
+      "directory_read_failed": "成员名单读取失败，可重试或取消勾选后继续。"
+    },
+    "settingsFallback": "请在 HA 集成设置中重新配置这台秤。",
+    "signInXiaomi": "登录小米账号",
+    "scanForSettings": "用微信或米家扫码，确认后回到此面板。",
+    "settingsTabs": {
+      "devices": "设备",
+      "data": "数据来源",
+      "members": "成员"
+    },
+    "addScale": "添加秤",
+    "noSourceSettings": "当前已添加的秤没有可调整的数据来源。"
   },
   "params": {
     "weight": "体重",

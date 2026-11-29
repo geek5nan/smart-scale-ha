@@ -6,6 +6,7 @@ from pathlib import Path
 
 import aiohttp
 import voluptuous as vol
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
@@ -13,6 +14,8 @@ from homeassistant.helpers.storage import Store
 from ... import i18n
 from ...const import MODEL_XIAOMI, STORE_SESSION
 from ...vendors.xiaomi.account import LoginError
+from ...vendors.xiaomi.household_directory import directory_entries
+from ...vendors.xiaomi.session import FitnessClient
 from ...vendors.xiaomi.devices import list_bound_devices
 from ...vendors.xiaomi.fitness import URL, CloudReplyError, SessionExpired, decode_response, request_form
 from ...vendors.xiaomi.flow import XiaomiAccountFlow
@@ -49,6 +52,7 @@ class Ms3001Flow(XiaomiAccountFlow):
     """
     fetching_binding = False  # signing in only to read the scale's key from Mi Fitness
     login_candidate = None    # a sign-in made in this flow, kept only if Mi Fitness stays on
+    read_directory_once = False
     sources = None            # {ble_enabled, cloud_enabled, upload_to_mi_fitness} once chosen
     expected_id = ""
 
@@ -64,7 +68,10 @@ class Ms3001Flow(XiaomiAccountFlow):
         return self.async_show_menu(step_id="ms3001", menu_options=["mi_account", "manual"])
 
     async def async_step_ms3001_reconfigure(self, user_input=None):
-        return self.async_show_menu(step_id="reconfigure", menu_options=["sources", "mi_account", "manual"])
+        return self.async_show_menu(step_id="reconfigure", menu_options=["sources", "update_binding"])
+
+    async def async_step_update_binding(self, user_input=None):
+        return self.async_show_menu(step_id="update_binding", menu_options=["mi_account", "manual"])
 
     async def async_step_mi_account(self, user_input=None):
         self.fetching_binding = True
@@ -109,6 +116,7 @@ class Ms3001Flow(XiaomiAccountFlow):
             if not (ble or cloud):
                 errors["base"] = "no_source"
             else:
+                self.read_directory_once = user_input.get("read_directory_once", False)
                 self.sources = {BLE_ENABLED: ble, CLOUD_ENABLED: cloud, UPLOAD: user_input[UPLOAD] and cloud}
                 data = self._data()
                 usable = True
@@ -124,6 +132,7 @@ class Ms3001Flow(XiaomiAccountFlow):
             vol.Required(BLE_ENABLED, default=True if fresh else bool(previous.get(BLE_ENABLED))): bool,
             vol.Required(CLOUD_ENABLED, default=True if fresh else bool(previous.get(CLOUD_ENABLED))): bool,
             vol.Required(UPLOAD, default=bool(previous.get(UPLOAD))): bool,
+            vol.Optional("read_directory_once", default=False): bool,
         }))
 
     async def _binding_ready(self):
@@ -137,6 +146,21 @@ class Ms3001Flow(XiaomiAccountFlow):
         return await self._apply_sources()
 
     async def _apply_sources(self):
+        if self.read_directory_once:
+            session = self.login_candidate or await load_session(self.hass)
+            if not session:
+                return await self.async_step_mi_account()
+            client = FitnessClient(self.hass, session, lambda: None)
+            try:
+                rows = await client.fetch("account/list", {"uid": int(session["uid"]), "did": device_id(self._data())}, retry=False)
+                snapshot = directory_entries(rows, session["uid"], self.hass.config.time_zone)
+            except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, HomeAssistantError):
+                # Return to the same choices; a failed optional read must never block adding a scale.
+                result = await self.async_step_sources()
+                result["errors"] = {"base": "directory_read_failed"}
+                return result
+            self.settings = {**getattr(self, "settings", {}), "member_directory_snapshot": snapshot}
+            self.read_directory_once = False
         if self.sources[CLOUD_ENABLED] and not self.login_candidate and not await load_session(self.hass):
             self.fetching_binding = False
             return await self.async_step_login_method()
@@ -198,7 +222,7 @@ class Ms3001Flow(XiaomiAccountFlow):
         data = {**getattr(self, "settings", {}), **options}
         if self.source == "reconfigure":
             return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data_updates=data)
-        return self.async_create_entry(title=await i18n.async_text(self.hass, "titles.xiaomi"), data=data)
+        return self.async_create_entry(description="scale_ready", title=await i18n.async_text(self.hass, "titles.xiaomi"), data=data)
 
     async def async_step_reauth(self, entry_data):
         self.fetching_binding = False

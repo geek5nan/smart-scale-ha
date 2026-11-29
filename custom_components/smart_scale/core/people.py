@@ -15,7 +15,7 @@ from homeassistant.helpers.storage import Store
 from ..const import DOMAIN, HOUSEHOLD_UNIQUE_ID, MODEL_HOUSEHOLD, STORE_MEMBERS
 from .bodycomp import Profile
 
-FIELDS = ("male", "birth_year", "birth_month", "height_cm", "reference_weight_kg", "ms3001_person")
+FIELDS = ("male", "birth_year", "birth_month", "height_cm", "reference_weight_kg")
 MID_YEAR = 7  # an unknown birth month counts from July: at most half a year off
 
 
@@ -44,18 +44,23 @@ def clean(fields: dict) -> dict:
         person["reference_weight_kg"] = None
     else:
         person["reference_weight_kg"] = float(person["reference_weight_kg"])
-    # The Mi Fitness member whose MS3001 weighings are this person's.
-    person["ms3001_person"] = str(person["ms3001_person"]).strip() or None if person["ms3001_person"] else None
     return person
 
 
+def identity_links(member: dict) -> dict[str, str]:
+    """Provider -> provider-scoped identity. Read older profiles without rewriting their history."""
+    links = dict(member.get("identity_links") or {})
+    if member.get("ms3001_person"):
+        links.setdefault("xiaomi_mi_fitness", member["ms3001_person"])
+    return links
+
+
 def link_conflict(people, data: dict, member_id=None) -> str | None:
-    """A scale member belongs to one household member at most: the name of the other one, if any."""
-    link = data.get("ms3001_person")
-    if not link:
-        return None
-    other = next((p for pid, p in people.people.items() if pid != member_id and p.get("ms3001_person") == link), None)
-    return other["name"] if other else None
+    for provider, identity in identity_links(data).items():
+        other = people.linked(provider).get(identity)
+        if other is not None and other != member_id:
+            return people.get(other)["name"]
+    return None
 
 
 def household_entry(hass):
@@ -88,14 +93,18 @@ class People:
 
     @property
     def people(self) -> dict[str, dict]:
-        return {pid: dict(member) for pid, member in self.members.items()}
+        return {pid: self.get(pid) for pid in self.members}
 
     def get(self, person_id):
-        return dict(self.members[person_id]) if person_id in self.members else None
+        member = self.members.get(person_id)
+        if member is None:
+            return None
+        return {**member, "identity_links": identity_links(member)}
 
     def linked(self, field: str) -> dict[str, str]:
         """External id -> member id, e.g. a scale member -> household member."""
-        return {p[field]: pid for pid, p in self.members.items() if p.get(field)}
+        return {identity: pid for pid, member in self.members.items()
+                if (identity := identity_links(member).get(field))}
 
     def choices(self) -> dict[str, str]:
         return {pid: p["name"] for pid, p in sorted(self.members.items(), key=lambda i: i[1]["name"])}

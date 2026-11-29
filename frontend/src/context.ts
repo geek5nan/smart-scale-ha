@@ -1,13 +1,15 @@
 import { age, when } from "./format";
-import type { Data, Hass, Member, Texts, Weighing } from "./types";
+import type { Data, Hass, IdentityChoice, Member, SourceInfo, Texts, Weighing } from "./types";
 
 /** What the panel's components read, and the actions they ask the panel to take. */
 export interface Actions {
+  load(retries?: number): Promise<void>;
   assign(id: string, personId: string | null): Promise<void>;
   ignore(id: string, ignored: boolean): Promise<void>;
+  openDirectory(provider:string, action:string): void;
   openDetails(id: string): void;
   openPicker(id: string): void;
-  openForm(memberId: string | null): void;
+  openForm(memberId: string | null, weighingId?: string, choice?: IdentityChoice): void;
   openConfirm(memberId: string): void;
   removeMember(memberId: string): Promise<void>;
   saveMember(memberId: string | null, data: Record<string, unknown>): Promise<void>;
@@ -31,6 +33,18 @@ export class Ctx {
 
   get admin(): boolean { return !!this.hass.user?.is_admin; }
 
+  identityProviders(): Map<string, SourceInfo> {
+    const providers = new Map<string, SourceInfo>();
+    for (const source of Object.values(this.data.sources)) {
+      if (!source.identity_provider) continue;
+      const previous = providers.get(source.identity_provider);
+      providers.set(source.identity_provider, { ...previous, ...source,
+        directory_action: source.directory_action || previous?.directory_action,
+        link_choices: { ...previous?.link_choices, ...source.link_choices } });
+    }
+    return providers;
+  }
+
   people(): Record<string, string> { return this.data.people || {}; }
 
   member(personId: string | null | undefined): Member | undefined {
@@ -39,6 +53,13 @@ export class Ctx {
 
   /** The household member a weighing belongs to, if that member still exists. */
   owner(r: Weighing): string | null { return r.person && this.people()[r.person] ? r.person : null; }
+
+  xiaomiName(identity?: string | null, fallback = ""): string {
+    const source = this.data.sources?.ms3001;
+    if (!identity || !source?.unnamed_identities?.includes(identity)) return fallback;
+    const [account, member] = identity.split(":");
+    return member === "0" ? this.t.identityOwner(account.slice(-4)) : this.t.identityMember(member.slice(-4));
+  }
 
   sourceLabel(r: Weighing): string {
     return this.t.sources[r.source] || this.data.sources?.[r.source]?.label || r.source || "";

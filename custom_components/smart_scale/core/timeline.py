@@ -26,7 +26,7 @@ class Source:
     # async (hass, call, weighing id, member id or None, member dict or None) for weighings the scale's
     # own records keep; None if HA's measurement store owns them
     assign: Callable | None = None
-    # () -> {"label", "link_field", "link_choices": {external id: name}, "claim": bool} for the panel
+    # () -> {"label", "identity_provider", "directory_action", "link_choices": {external id: name}, "claim": bool} for the panel
     info: Callable | None = None
     # (weighing id) -> {"parameters": {...}, ...}: everything the scale reported, for a details view
     details: Callable | None = None
