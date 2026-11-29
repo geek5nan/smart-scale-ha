@@ -17,7 +17,7 @@ Go by the model on the scale's nameplate. Other models with similar names are no
 
 ## Getting started
 
-1. **Set up a Bluetooth proxy**: put an ESP32 board near the scale and flash it as an ESPHome Bluetooth proxy from your browser; see [Bluetooth proxy](./doc/en/bluetooth-proxy.md). Skip this if your HA machine is next to the scale and has Bluetooth.
+1. **Set up a Bluetooth proxy**: put an ESP32 board near the scale and flash it as an ESPHome Bluetooth proxy (from your browser for the AFU scale; the Xiaomi scale needs a self-built firmware); see [Bluetooth proxy](./doc/en/bluetooth-proxy.md). Skip this if your HA machine is next to the scale and has Bluetooth.
 2. **Install the integration**: see below.
 3. **Add a scale**: Settings > Devices & services > Add integration > Smart Scale; see [Xiaomi scale](./doc/en/xiaomi.md) and [AFU scale](./doc/en/afu.md).
 4. **Add household members** in the “Body scale” panel; see [Household members and the panel](./doc/en/household.md).
