@@ -14,9 +14,9 @@ export class SettingsDialog extends ModalDialog {
   static override styles = [shared, css`
     .tabs {display:flex; align-self:stretch; border-bottom:1px solid var(--line)}
     [role=tab] {flex:1; padding:12px 8px; color:var(--muted); border-bottom:2px solid transparent; white-space:nowrap}
-    /* One frame for every tab, sized for the tallest, so switching tabs never moves the dialog. */
-    .panels {min-height:400px; display:grid; align-content:start}
-    @media (max-width:600px) {.panels {min-height:500px}}
+    /* Anchored at the top: switching tabs changes only where the dialog ends, never where its tabs are. */
+    dialog {margin-top:max(24px, 8vh)}
+    .panels {display:grid; align-content:start}
     [role=tab][aria-selected=true] {color:var(--primary-color);border-color:currentColor}
     [role=tabpanel]:not([hidden]) {display:grid;gap:12px}
     a {color:var(--primary-color);text-underline-offset:3px}

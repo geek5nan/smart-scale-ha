@@ -141,7 +141,9 @@ export class SmartScalePanel extends LitElement implements Actions {
 
   /** Throws so the form can show the error next to its fields. */
   async saveMember(memberId: string | null, data: Record<string, unknown>) {
-    const weighingId = this.dialog?.kind === "form" ? this.dialog.weighingId : undefined;
+    // Back to the picker after adding someone from it; a linked identity already decided the owner.
+    const form = this.dialog?.kind === "form" ? this.dialog : undefined;
+    const weighingId = form && !form.choice ? form.weighingId : undefined;
     if (memberId) await this.call("update_member", { member_id: memberId, ...data });
     else await this.call("add_member", data);
     this.dialog = null;
@@ -198,7 +200,9 @@ export class SmartScalePanel extends LitElement implements Actions {
     }
     if (!ctx) return html`<section><div class="members"><div class="skeleton"></div><div class="skeleton"></div></div></section>`;
     const people = Object.keys(ctx.people());
-    const pending = people.length && ctx.data.measurements.some((r) => r.pending && !r.ignored);
+    // Something to act on: an unconfirmed weighing, or (for admins) a scale identity no member is linked to.
+    const pending = people.length && ctx.data.measurements.some((r) => !r.ignored && (r.pending
+      || (ctx.admin && !ctx.owner(r) && !!r.ms3001_identity)));
     const directoryButtons = ctx.admin ? [...ctx.identityProviders()].map(([provider, source]) => {
       const name = t.providers[provider] || source.label;
       if (source.directory_action) return html`<button class="btn tonal" @click=${() => {

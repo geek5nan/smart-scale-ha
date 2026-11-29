@@ -97,7 +97,8 @@ function bodyType(t: Texts, v: Values, prof: Profile) {
 function segments(t: Texts, params: Record<string, number>, kind: "fat" | "muscle") {
   const R = t.rep, names = ["left_upper_limb", "right_upper_limb", "trunk", "left_lower_limb", "right_lower_limb"];
   if (!names.some((n) => params[`${n}_${kind}_mass`] != null)) return null;
-  const tone = (code?: number) => (code === 0 ? "ok" : code === 1 ? "high" : "none");
+  // Code 1 is "above standard": a warning for fat, but more muscle is not a problem.
+  const tone = (code?: number) => (code === 0 ? "ok" : code === 1 ? (kind === "muscle" ? "ok" : "high") : "none");
   const level = (code?: number) => (code == null ? "" : R.levelCodes[code] || R.code(code));
   const info = Object.fromEntries(names.map((n) => [n, { value: params[`${n}_${kind}_mass`], code: params[`${n}_${kind}_mass_level`] }]));
   const label = (n: string, cls: string, area: string) => html`<div class="seg-label ${cls} tone-${tone(info[n].code)}" style="grid-area:${area}">
