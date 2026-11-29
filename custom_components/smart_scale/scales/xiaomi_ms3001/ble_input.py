@@ -27,6 +27,51 @@ class SessionError(Exception):
     """A diagnostic safe to include in the HA log."""
 
 
+WAKE_GAP_S = 15       # awake, the scale advertises about twice a second; a longer silence means it slept
+RETRY_S = 10          # a failed session is retried while the scale keeps advertising
+MAX_ATTEMPTS = 3      # sessions started per wake
+STATUS_EVERY_S = 30   # last-seen and signal updates while the scale keeps advertising
+
+
+class Wake:
+    """Decides which advertisement starts a session.
+
+    HA's change-driven callback stays silent when the scale wakes with the same
+    advertisement it had before it slept, until HA's five-minute availability check
+    has dropped it. So every packet is watched here, and a silence longer than
+    WAKE_GAP_S marks a new wake.
+    """
+
+    def __init__(self):
+        self.last = None       # the last advertisement, or the end of the last session
+        self.attempts = 0
+        self.retry_at = None   # None while a session runs or after one succeeded
+
+    def seen(self, now):
+        """An advertisement while a session runs."""
+        self.last = now
+
+    def advert(self, now) -> bool:
+        """True when this advertisement should start a session."""
+        if self.last is None or now - self.last > WAKE_GAP_S:
+            self.attempts, self.retry_at = 0, now
+        self.last = now
+        if self.retry_at is None or now < self.retry_at or self.attempts >= MAX_ATTEMPTS:
+            return False
+        self.attempts += 1
+        self.retry_at = None
+        return True
+
+    def postpone(self, now):
+        """No connectable route yet (the very first packet reaches us before HA records it); not an attempt."""
+        self.attempts -= 1
+        self.retry_at = now + 1
+
+    def ended(self, now, failed):
+        self.last = now
+        self.retry_at = now + RETRY_S if failed else None
+
+
 BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb"  # the standard GATT Battery Level, if the scale has one
 _inventory_logged = False
 
@@ -49,7 +94,7 @@ async def probe(client):
     return value[0] if value else None
 
 
-async def collect(device, binding, ingest, members, on_battery=None):
+async def collect(device, binding, ingest, members, on_battery=None, on_connected=None):
     queue = asyncio.Queue(maxsize=256)
     overflow = False
 
@@ -62,6 +107,8 @@ async def collect(device, binding, ingest, members, on_battery=None):
 
     client = await establish_connection(BleakClient, device, "MS3001", max_attempts=2,
                                         disconnected_callback=lambda _: enqueue(None))
+    if on_connected is not None:
+        on_connected()
     stage = "discover FE95"
     try:
         if on_battery is not None and (level := await probe(client)) is not None:
@@ -125,8 +172,12 @@ async def collect(device, binding, ingest, members, on_battery=None):
 
 
 def setup(hass, entry, binding, ingest):
-    mac = bytes.fromhex(binding[3].replace(":", "").replace("-", ""))[::-1]
+    raw_mac = bytes.fromhex(binding[3].replace(":", "").replace("-", ""))
+    mac = raw_mac[::-1]
+    address = ":".join(f"{b:02X}" for b in raw_mac)
     task = None
+    wake = Wake()
+    status_at = None
     members = MemberQuery(binding[0])
     scope = suffix(entry)
     register(hass, entry, "read_scale_members", members.read, admin=True, supports_response=SupportsResponse.ONLY)
@@ -143,10 +194,10 @@ def setup(hass, entry, binding, ingest):
             received += 1
             await ingest(**event)
 
-        update_status(connected=True)
         outcome = None
         try:
-            await collect(device, binding, counted, members, on_battery=lambda level: update_status(battery=level))
+            await collect(device, binding, counted, members, on_battery=lambda level: update_status(battery=level),
+                          on_connected=lambda: update_status(connected=True))
         except SessionError as exc:
             # Waiting in "ready" until the scale sleeps is how a normal session ends.
             outcome = None if received and "during ready" in str(exc) else str(exc)
@@ -156,21 +207,34 @@ def setup(hass, entry, binding, ingest):
             outcome = type(exc).__name__
             _LOG.warning("MS3001 Bluetooth session ended (%s)", outcome)
         finally:
+            wake.ended(hass.loop.time(), failed=outcome is not None and not received)
             update_status(connected=False, last_session={
                 "at": dt.utcnow().isoformat(), "received": received, "error": outcome})
 
     @callback
-    def discovered(info, change):
-        nonlocal task
+    def advertised(info, change=None):
+        nonlocal task, status_at
         if info.service_data.get(uuid("fe95"), b"")[5:11] != mac:
             return
-        update_status(last_seen=dt.utcnow(), rssi=info.rssi)
+        now = hass.loop.time()
         if task and not task.done():
+            wake.seen(now)
+            return
+        start = wake.advert(now)
+        if start or status_at is None or now - status_at >= STATUS_EVERY_S:
+            status_at = now
+            update_status(last_seen=dt.utcnow(), rssi=info.rssi)
+        if not start:
             return
         device = bluetooth.async_ble_device_from_address(hass, info.address, connectable=True)
-        if device is not None:
-            task = entry.async_create_background_task(hass, run(device), "MS3001 Bluetooth")
+        if device is None:
+            wake.postpone(now)
+            return
+        task = entry.async_create_background_task(hass, run(device), "MS3001 Bluetooth")
 
+    # Every packet, for wakes that repeat the advertisement the scale had before it slept.
+    entry.async_on_unload(bluetooth.async_register_advertisement_callback(hass, advertised, address))
+    # Changes only, for an advertised address that differs from the binding's MAC.
     entry.async_on_unload(bluetooth.async_register_callback(
-        hass, discovered, {"service_data_uuid": uuid("fe95"), "connectable": True},
+        hass, advertised, {"service_data_uuid": uuid("fe95"), "connectable": True},
         bluetooth.BluetoothScanningMode.PASSIVE))
