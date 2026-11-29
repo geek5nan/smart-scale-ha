@@ -1,0 +1,50 @@
+{
+  "domain": "smart_scale",
+  "name": "Smart Scale",
+  "after_dependencies": [
+    "bluetooth",
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "bluetooth": [
+    {
+      "local_name": "AFU-WL-TZ-A1",
+      "connectable": true
+    },
+    {
+      "manufacturer_id": 76,
+      "manufacturer_data_start": [
+        2,
+        21,
+        197,
+        184,
+        10,
+        230,
+        251,
+        22,
+        69,
+        115,
+        134,
+        8,
+        223,
+        197,
+        244,
+        240,
+        116,
+        34
+      ],
+      "connectable": true
+    }
+  ],
+  "codeowners": [
+    "@geek5nan"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/geek5nan/smart-scale-ha",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/geek5nan/smart-scale-ha/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

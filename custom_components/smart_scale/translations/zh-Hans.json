@@ -1,0 +1,446 @@
+{
+  "title": "Smart Scale 体脂秤",
+  "config": {
+    "step": {
+      "user": {
+        "title": "添加体脂秤",
+        "description": "选择要添加的秤。家庭成员会自动创建，在侧边栏“体脂秤”面板里管理。",
+        "menu_options": {
+          "ms3001": "小米八电极体脂秤（XMTZC01YM）",
+          "afu_search": "蚂蚁阿福 × 沃莱 A1 体脂秤（FG2508WB）"
+        }
+      },
+      "login": {
+        "title": "登录小米运动健康",
+        "description": "请使用已绑定这台秤的小米账号。会话通过健康接口验证后才保存。",
+        "data": {
+          "username": "小米账号",
+          "password": "密码"
+        }
+      },
+      "sms": {
+        "title": "短信验证",
+        "data": {
+          "code": "短信验证码"
+        }
+      },
+      "reconfigure": {
+        "title": "小米八电极体脂秤",
+        "description": "要修改什么？",
+        "menu_options": {
+          "sources": "数据来源（蓝牙、小米运动健康、上传）",
+          "mi_account": "从小米账号重新取得蓝牙密钥",
+          "manual": "手动填写蓝牙密钥"
+        }
+      },
+      "afu_confirm": {
+        "title": "蚂蚁阿福 × 沃莱 A1 体脂秤",
+        "description": "HA 会通过蓝牙连接这台秤。添加后在侧边栏“体脂秤”面板里登记家庭成员：HA 按体重认出是谁，把这个人的资料写给秤去测阻抗，再算出体脂率等。"
+      },
+      "choose_scale": {
+        "title": "选择秤",
+        "description": "这个账号绑定了多台小米八电极体脂秤，选要添加的那台。",
+        "data": {
+          "device_id": "秤"
+        }
+      },
+      "login_method": {
+        "title": "登录小米运动健康",
+        "menu_options": {
+          "qr": "米家 App 扫码登录（推荐）",
+          "login": "账号密码登录"
+        }
+      },
+      "qr": {
+        "title": "用米家 App 扫码登录"
+      },
+      "retry_directory": {
+        "title": "重新读取绑定目录",
+        "description": "读取运动健康绑定目录时遇到 {reason}。点击提交即可使用本次登录重试。"
+      },
+      "qr_retry": {
+        "title": "扫码登录未完成",
+        "description": "可以重新获取二维码，或改用账号密码登录。",
+        "data": {
+          "use_password": "改用账号密码登录"
+        }
+      },
+      "ms3001": {
+        "title": "小米八电极体脂秤",
+        "description": "这台秤的蓝牙数据是加密的，HA 需要它的蓝牙密钥。密钥在当初用小米运动健康绑定这台秤的那个小米账号里。",
+        "menu_options": {
+          "mi_account": "登录这个小米账号，自动取得密钥（推荐）",
+          "manual": "手动填写密钥（已经有密钥时）"
+        }
+      },
+      "sources": {
+        "title": "数据从哪里来",
+        "description": "至少选一项。两项都开时，蓝牙负责实时，运动健康负责补漏。",
+        "data": {
+          "ble_enabled": "蓝牙直读",
+          "cloud_enabled": "同步小米运动健康",
+          "upload_to_mi_fitness": "上传到小米运动健康"
+        },
+        "data_description": {
+          "ble_enabled": "上秤几秒后由 HA 直接读到体重和阻抗，不经过云端。需要秤附近有 HA 的蓝牙适配器或 ESPHome 蓝牙代理。",
+          "cloud_enabled": "每 30 分钟从小米运动健康补回蓝牙没收到的称重（秤通过 Wi-Fi 上传的）。在 HA 里指定称重属于谁时，也会尽量同步到运动健康。需要保存小米登录。",
+          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。"
+        }
+      },
+      "manual": {
+        "title": "手动填写蓝牙密钥",
+        "description": "这些资料来自绑定这台秤的小米账号。手头没有时，请改用“登录小米账号”自动取得。",
+        "data": {
+          "device_id": "设备 ID（DID，纯数字）",
+          "uid": "绑定这台秤的小米账号 ID",
+          "mac": "秤的蓝牙 MAC 地址",
+          "key": "蓝牙密钥（32 位十六进制）"
+        }
+      },
+      "afu_search": {
+        "title": "蚂蚁阿福 × 沃莱 A1 体脂秤",
+        "description": "阿福秤只在有人站上去时才发出蓝牙信号。请站上秤，屏幕亮起后点“提交”。\n\n通常不必手动添加：有人上秤时，HA 会在“已发现”里提示这台秤。"
+      },
+      "afu_choose": {
+        "title": "选择阿福秤",
+        "data": {
+          "address": "秤"
+        }
+      }
+    },
+    "error": {
+      "wrong_account": "请选择原来绑定的小米账号",
+      "invalid_reply": "小米响应格式有误，请重新登录",
+      "cannot_connect": "暂时无法连接小米，请稍后重试",
+      "invalid_auth": "小米未接受本次登录",
+      "sms_failed": "小米未发送验证码，请稍后重试",
+      "invalid_code": "验证码无效，请重新输入",
+      "unsupported_challenge": "此账号需要当前流程尚未支持的验证方式",
+      "invalid_binding": "请核对账号 ID、MAC 地址和密钥格式。",
+      "missing_device_id": "请填写纯数字的小米设备 ID。",
+      "different_device": "此配置项已关联另一设备 ID，请保留原 ID。",
+      "qr_expired": "二维码已过期或扫码被取消，请重新获取",
+      "expired_pass": "小米账号登录已失效，请重新登录",
+      "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
+      "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。"
+    },
+    "abort": {
+      "already_configured": "已配置此集成",
+      "reauth_successful": "已重新授权运动健康",
+      "afu_no_options": "阿福秤没有需要设置的选项。",
+      "no_owned_scales": "这个小米账号下没有它亲自绑定的小米八电极体脂秤（XMTZC01YM）。请用当初在小米运动健康里绑定这台秤的账号登录。",
+      "qr_unavailable": "未能取得二维码，请重试或选择账号密码登录。",
+      "household_no_options": "家庭成员在侧边栏“体脂秤”面板中添加、编辑或删除。",
+      "not_supported": "不支持这种添加方式",
+      "afu_added": "已把这台阿福秤加到“蚂蚁阿福 × 沃莱”下。"
+    },
+    "progress": {
+      "qr_scan": "用米家 App 的「扫一扫」扫描下方二维码并在手机上确认登录。确认后这里会自动继续，无需点击。\n\n![小米登录二维码]({image})\n\n二维码约 5 分钟内有效。二维码显示不出来时，可[在新窗口打开登录页]({link})。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "weight": {
+        "name": "体重"
+      },
+      "last_seen": {
+        "name": "最近一次看到秤"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "在线"
+      },
+      "bluetooth_connected": {
+        "name": "蓝牙连接"
+      }
+    }
+  },
+  "device": {
+    "ms3001": {
+      "name": "小米八电极体脂秤"
+    },
+    "afu": {
+      "name": "阿福体脂秤 {suffix}"
+    }
+  },
+  "exceptions": {
+    "mi_fitness_signed_out": {
+      "message": "运动健康登录已失效，请在“设置 > 设备与服务”中重新登录。"
+    },
+    "mi_fitness_http": {
+      "message": "运动健康服务返回 HTTP {status}。"
+    },
+    "member_read_waiting": {
+      "message": "已有成员读取请求正在等待秤。"
+    },
+    "weighing_not_found": {
+      "message": "未找到这次称重。"
+    },
+    "member_not_linked": {
+      "message": "{name} 没有关联小米八电极秤成员。"
+    },
+    "member_not_in_mi_fitness": {
+      "message": "{name} 关联的小米八电极秤成员不在小米运动健康的成员列表中。"
+    },
+    "no_unique_pending": {
+      "message": "小米运动健康里没有唯一对应的待认领记录。"
+    },
+    "admin_required": {
+      "message": "请使用 Home Assistant 管理员账号。"
+    },
+    "name_required": {
+      "message": "请填写成员姓名。"
+    },
+    "xiaomi_interrupted": {
+      "message": "小米连接中断。请稍后用相同资料重试，系统会先从云端核验。"
+    },
+    "mi_fitness_read_failed": {
+      "message": "读取小米成员或待认领列表失败，请刷新重试。"
+    },
+    "mi_fitness_no_result": {
+      "message": "运动健康未返回结果。可再次核验，已经提交过的记录不会重写。"
+    },
+    "upload_not_eligible": {
+      "message": "这次称重小米运动健康里已经有了，或不是 Home Assistant 收到的蓝牙称重。"
+    },
+    "unknown_mi_member": {
+      "message": "无法识别所选的小米运动健康成员。"
+    },
+    "xiaomi_failed": {
+      "message": "小米：{error}"
+    },
+    "upload_no_result": {
+      "message": "运动健康未返回结果，可稍后再试，已上传的记录不会重复写入。"
+    },
+    "sync_failed": {
+      "message": "从运动健康同步失败，请稍后重试。"
+    },
+    "unknown_member": {
+      "message": "未知成员。"
+    },
+    "not_reassignable": {
+      "message": "这台秤的称重不能在 Home Assistant 里改归属。"
+    },
+    "only_pending_ignorable": {
+      "message": "只有待确认的称重可以忽略。"
+    },
+    "invalid_profile": {
+      "message": "请填写 50–250 cm 的身高和有效的出生年月（年龄 1–120 岁）。"
+    },
+    "linked_elsewhere": {
+      "message": "这个小米八电极秤成员已关联给 {name}。"
+    }
+  },
+  "services": {
+    "read_scale_members": {
+      "name": "读取秤内成员",
+      "description": "等待小米八电极体脂秤唤醒，经蓝牙读取成员编号尾号，并标出本人。秤逐个返回编号，未收到编号时无法判断名单为空。"
+    },
+    "sync_mi_fitness": {
+      "name": "从小米运动健康补回称重",
+      "description": "读取运动健康中这台小米八电极体脂秤最近的记录和一周内的待认领项，补进 HA 历史。蓝牙已收到的称重按阻抗和体重去重。启用运动健康时每 30 分钟自动执行一次。"
+    },
+    "upload_weighing": {
+      "name": "上传 HA 收到的称重到小米运动健康",
+      "description": "把一次只有 HA 通过蓝牙收到的小米八电极体脂秤称重，按所选运动健康成员上传。需要在“小米”条目的数据来源中打开上传。体成分按该成员资料以 V432 模型计算。",
+      "fields": {
+        "measured_ms": {
+          "name": "测量时间（毫秒）"
+        },
+        "person_id": {
+          "name": "运动健康成员标识"
+        }
+      }
+    },
+    "list_claims": {
+      "name": "读取小米待认领列表",
+      "description": "读取本台秤的云端待认领项和可选家庭成员。"
+    },
+    "claim_member": {
+      "name": "认领到成员",
+      "description": "核对原项及目标成员，回读设备和成员历史后清理对应待认领项。",
+      "fields": {
+        "measured_ms": {
+          "name": "秤内测量时间（毫秒）"
+        },
+        "claim_id": {
+          "name": "待认领记录 ID"
+        },
+        "person_id": {
+          "name": "HA 成员标识"
+        },
+        "weight": {
+          "name": "待认领体重（kg）"
+        }
+      }
+    },
+    "list_virtual_members": {
+      "name": "查询小米虚拟成员",
+      "description": "读取当前可管理的云端虚拟成员。"
+    },
+    "add_virtual_member": {
+      "name": "新增小米虚拟成员",
+      "description": "按填写的资料创建成员并回读目录。",
+      "fields": {
+        "name": {
+          "name": "姓名"
+        },
+        "sex": {
+          "name": "性别代码（1 男、2 女）"
+        },
+        "birthday": {
+          "name": "出生日期"
+        },
+        "height": {
+          "name": "身高（cm）"
+        },
+        "target_kg": {
+          "name": "目标体重（kg）"
+        }
+      }
+    },
+    "rename_virtual_member": {
+      "name": "修改小米虚拟成员姓名",
+      "description": "按现有成员 ID 保存姓名并回读。",
+      "fields": {
+        "person_id": {
+          "name": "成员标识"
+        },
+        "expected_name": {
+          "name": "保存前姓名"
+        },
+        "name": {
+          "name": "新姓名"
+        }
+      }
+    },
+    "remove_virtual_member": {
+      "name": "删除小米虚拟成员",
+      "description": "从云端移除指定成员并回读确认。",
+      "fields": {
+        "person_id": {
+          "name": "成员标识"
+        },
+        "expected_name": {
+          "name": "当前姓名"
+        }
+      }
+    },
+    "list_measurements": {
+      "name": "列出称重",
+      "description": "列出所有秤的称重记录，附归属成员、来源和体成分。",
+      "fields": {
+        "person_id": {
+          "name": "成员标识",
+          "description": "只列出该成员的记录。"
+        },
+        "pending_only": {
+          "name": "只看待确认"
+        },
+        "limit": {
+          "name": "最多条数"
+        }
+      }
+    },
+    "assign_measurement": {
+      "name": "调整称重归属",
+      "description": "把一次称重归到指定成员。阿福的体成分按该成员资料重算，不填成员则改回待确认；小米八电极体脂秤的称重在开启同步时，尽量同步到小米运动健康。",
+      "fields": {
+        "measurement_id": {
+          "name": "测量 ID"
+        },
+        "person_id": {
+          "name": "成员标识"
+        }
+      }
+    },
+    "get_measurement": {
+      "name": "读取称重详情",
+      "description": "返回一次称重的全部参数，包括秤报告的分段数据和阻抗。",
+      "fields": {
+        "measurement_id": {
+          "name": "测量 ID"
+        }
+      }
+    },
+    "ignore_measurement": {
+      "name": "忽略待确认称重",
+      "description": "不再在待确认中提示这次称重（例如客人称的）。只是 HA 本地的标记，记录保留，之后仍可认领。",
+      "fields": {
+        "measurement_id": {
+          "name": "测量 ID"
+        },
+        "ignored": {
+          "name": "忽略",
+          "description": "关闭则恢复为待确认。"
+        }
+      }
+    },
+    "add_member": {
+      "name": "添加家庭成员",
+      "description": "添加一位成员，与“家庭成员”条目里的“添加成员”相同。",
+      "fields": {
+        "name": {
+          "name": "姓名"
+        },
+        "sex": {
+          "name": "性别"
+        },
+        "birth_year": {
+          "name": "出生年份"
+        },
+        "birth_month": {
+          "name": "出生月份"
+        },
+        "height_cm": {
+          "name": "身高（cm）"
+        },
+        "reference_weight_kg": {
+          "name": "参考体重（kg）"
+        }
+      }
+    },
+    "update_member": {
+      "name": "修改家庭成员",
+      "description": "修改成员资料，体成分按新资料重算。",
+      "fields": {
+        "member_id": {
+          "name": "成员 ID"
+        },
+        "name": {
+          "name": "姓名"
+        },
+        "sex": {
+          "name": "性别"
+        },
+        "birth_year": {
+          "name": "出生年份"
+        },
+        "birth_month": {
+          "name": "出生月份"
+        },
+        "height_cm": {
+          "name": "身高（cm）"
+        },
+        "reference_weight_kg": {
+          "name": "参考体重（kg）"
+        }
+      }
+    },
+    "remove_member": {
+      "name": "删除家庭成员",
+      "description": "删除成员及其实体，其称重改回待确认。",
+      "fields": {
+        "member_id": {
+          "name": "成员 ID"
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "weighed": "称重"
+    }
+  }
+}

@@ -1,0 +1,446 @@
+{
+  "title": "Smart Scale",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a body scale",
+        "description": "Choose the scale to add. Household members are created automatically and managed in the sidebar “Body scale” panel.",
+        "menu_options": {
+          "ms3001": "Xiaomi 8-Electrode Body Composition Scale (XMTZC01YM)",
+          "afu_search": "AFU × Welland A1 body scale (FG2508WB)"
+        }
+      },
+      "login": {
+        "title": "Sign in to Mi Fitness",
+        "description": "Use the Xiaomi account linked to this scale.",
+        "data": {
+          "username": "Xiaomi account",
+          "password": "Password"
+        }
+      },
+      "sms": {
+        "title": "SMS verification",
+        "data": {
+          "code": "SMS code"
+        }
+      },
+      "reconfigure": {
+        "title": "Xiaomi 8-Electrode Body Composition Scale",
+        "description": "What do you want to change?",
+        "menu_options": {
+          "sources": "Data sources (Bluetooth, Mi Fitness, uploads)",
+          "mi_account": "Get the Bluetooth key again from the Xiaomi account",
+          "manual": "Enter the Bluetooth key yourself"
+        }
+      },
+      "afu_confirm": {
+        "title": "AFU × Welland A1 body scale",
+        "description": "Home Assistant connects to this scale over Bluetooth. After adding it, register household members in the sidebar “Body scale” panel: Home Assistant recognises who stepped on by weight, sends that person's profile to the scale to measure impedance, and works out body fat and more."
+      },
+      "choose_scale": {
+        "title": "Choose the scale",
+        "description": "This account has several Xiaomi 8-electrode scales; choose the one to add.",
+        "data": {
+          "device_id": "Scale"
+        }
+      },
+      "login_method": {
+        "title": "Sign in to Mi Fitness",
+        "menu_options": {
+          "qr": "Scan with Xiaomi Home (recommended)",
+          "login": "Account and password"
+        }
+      },
+      "qr": {
+        "title": "Sign in by scanning with Xiaomi Home"
+      },
+      "retry_directory": {
+        "title": "Retry binding directory",
+        "description": "Mi Fitness directory lookup failed ({reason}). Submit to retry with the current session."
+      },
+      "qr_retry": {
+        "title": "QR sign-in did not finish",
+        "description": "Get a new code, or sign in with the account password instead.",
+        "data": {
+          "use_password": "Use the account password instead"
+        }
+      },
+      "ms3001": {
+        "title": "Xiaomi 8-Electrode Body Composition Scale",
+        "description": "This scale encrypts its Bluetooth data, so Home Assistant needs its Bluetooth key. The key belongs to the Xiaomi account that bound the scale in Mi Fitness.",
+        "menu_options": {
+          "mi_account": "Sign in to that Xiaomi account to get the key (recommended)",
+          "manual": "Enter the key yourself (if you already have it)"
+        }
+      },
+      "sources": {
+        "title": "Where data comes from",
+        "description": "Pick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.",
+        "data": {
+          "ble_enabled": "Read over Bluetooth",
+          "cloud_enabled": "Sync with Mi Fitness",
+          "upload_to_mi_fitness": "Upload to Mi Fitness"
+        },
+        "data_description": {
+          "ble_enabled": "Home Assistant reads weight and impedance a few seconds after you step on, without the cloud. Needs a Bluetooth adapter or ESPHome Bluetooth proxy near the scale.",
+          "cloud_enabled": "Every 30 minutes, fetch weighings Bluetooth missed (the scale uploads them over Wi-Fi). When you assign a weighing in Home Assistant, it is also synced to Mi Fitness where possible. Keeps a Xiaomi sign-in.",
+          "upload_to_mi_fitness": "Upload weighings only Home Assistant received, so the phone app stays complete. Applies from now on, not to earlier weighings. Needs Mi Fitness sync."
+        }
+      },
+      "manual": {
+        "title": "Enter the Bluetooth key",
+        "description": "These come from the Xiaomi account that bound the scale. If you don't have them, sign in to that account instead to get them automatically.",
+        "data": {
+          "device_id": "Device ID (DID, digits)",
+          "uid": "ID of the Xiaomi account that bound the scale",
+          "mac": "Scale Bluetooth MAC address",
+          "key": "Bluetooth key (32 hex digits)"
+        }
+      },
+      "afu_search": {
+        "title": "AFU × Welland A1 body scale",
+        "description": "The AFU scale only sends Bluetooth signals while someone stands on it. Step on, and once the display lights up, press Submit.\n\nUsually there is no need to add it by hand: when someone steps on, Home Assistant offers it under “Discovered”."
+      },
+      "afu_choose": {
+        "title": "Choose the AFU scale",
+        "data": {
+          "address": "Scale"
+        }
+      }
+    },
+    "error": {
+      "wrong_account": "Use the original Xiaomi account",
+      "invalid_reply": "Unexpected Xiaomi response. Start a new login",
+      "cannot_connect": "Could not reach Xiaomi. Try again",
+      "invalid_auth": "Xiaomi rejected the login",
+      "sms_failed": "Xiaomi could not send the code",
+      "invalid_code": "Invalid verification code",
+      "unsupported_challenge": "This verification method is currently unsupported",
+      "invalid_binding": "Check the account ID, MAC address and key format.",
+      "missing_device_id": "Enter the numeric Xiaomi device ID.",
+      "different_device": "This entry is linked to another device ID.",
+      "qr_expired": "The code expired or the scan was cancelled; get a new one",
+      "expired_pass": "The Xiaomi sign-in is no longer valid; sign in again",
+      "no_source": "Pick at least one: Bluetooth or Mi Fitness sync.",
+      "afu_not_found": "No AFU scale found. Make sure someone is standing on it with the display lit and a Home Assistant Bluetooth proxy is nearby, then submit again."
+    },
+    "abort": {
+      "already_configured": "已配置此集成",
+      "reauth_successful": "Signed in again",
+      "afu_no_options": "AFU scales have no options.",
+      "no_owned_scales": "This Xiaomi account has not bound a Xiaomi 8-Electrode Body Composition Scale (XMTZC01YM) itself. Sign in with the account that bound the scale in Mi Fitness.",
+      "qr_unavailable": "Could not obtain a QR code. Retry or choose password login.",
+      "household_no_options": "Add, edit or remove household members in the sidebar “Body scale” panel.",
+      "not_supported": "This way of adding is not supported",
+      "afu_added": "Added this AFU scale under “AFU × Welland”."
+    },
+    "progress": {
+      "qr_scan": "Scan the code below with the Xiaomi Home app's scanner and confirm on the phone. This page continues by itself once you confirm.\n\n![Xiaomi sign-in code]({image})\n\nThe code is valid for about five minutes. If it does not show, [open the sign-in page in a new window]({link})."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "weight": {
+        "name": "Weight"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "bluetooth_connected": {
+        "name": "Bluetooth connection"
+      }
+    }
+  },
+  "device": {
+    "ms3001": {
+      "name": "Xiaomi 8-Electrode Body Composition Scale"
+    },
+    "afu": {
+      "name": "AFU scale {suffix}"
+    }
+  },
+  "exceptions": {
+    "mi_fitness_signed_out": {
+      "message": "The Mi Fitness sign-in is no longer valid; sign in again under Settings > Devices & services."
+    },
+    "mi_fitness_http": {
+      "message": "Mi Fitness returned HTTP {status}."
+    },
+    "member_read_waiting": {
+      "message": "A member read is already waiting for the scale."
+    },
+    "weighing_not_found": {
+      "message": "Weighing not found."
+    },
+    "member_not_linked": {
+      "message": "{name} is not linked to a Xiaomi 8-electrode scale member."
+    },
+    "member_not_in_mi_fitness": {
+      "message": "The Xiaomi 8-electrode scale member linked to {name} is not in the Mi Fitness member list."
+    },
+    "no_unique_pending": {
+      "message": "Mi Fitness has no single matching unclaimed record."
+    },
+    "admin_required": {
+      "message": "Use a Home Assistant administrator account."
+    },
+    "name_required": {
+      "message": "Enter the member's name."
+    },
+    "xiaomi_interrupted": {
+      "message": "The connection to Xiaomi was interrupted. Try again later with the same details; the cloud is checked first."
+    },
+    "mi_fitness_read_failed": {
+      "message": "Reading Xiaomi members or the unclaimed list failed; refresh and try again."
+    },
+    "mi_fitness_no_result": {
+      "message": "Mi Fitness returned no result. You can check again; records already submitted are not rewritten."
+    },
+    "upload_not_eligible": {
+      "message": "Mi Fitness already has this weighing, or it is not a Bluetooth weighing Home Assistant received."
+    },
+    "unknown_mi_member": {
+      "message": "The chosen Mi Fitness member is not recognised."
+    },
+    "xiaomi_failed": {
+      "message": "Xiaomi: {error}"
+    },
+    "upload_no_result": {
+      "message": "Mi Fitness returned no result; try again later. Uploaded records are not written twice."
+    },
+    "sync_failed": {
+      "message": "Syncing from Mi Fitness failed; try again later."
+    },
+    "unknown_member": {
+      "message": "Unknown member."
+    },
+    "not_reassignable": {
+      "message": "Weighings from this scale cannot be reassigned in Home Assistant."
+    },
+    "only_pending_ignorable": {
+      "message": "Only weighings to confirm can be ignored."
+    },
+    "invalid_profile": {
+      "message": "Enter a height of 50–250 cm and a valid birth year and month (age 1–120)."
+    },
+    "linked_elsewhere": {
+      "message": "This Xiaomi 8-electrode scale member is already linked to {name}."
+    }
+  },
+  "services": {
+    "read_scale_members": {
+      "name": "Read members on the scale",
+      "description": "Wait for the Xiaomi 8-electrode scale to wake, read the endings of its member IDs over Bluetooth and mark the owner. The scale returns the IDs one by one, so no IDs does not prove an empty list."
+    },
+    "sync_mi_fitness": {
+      "name": "Fill in weighings from Mi Fitness",
+      "description": "Read this Xiaomi 8-electrode scale's recent records and the unclaimed items of the last week from Mi Fitness into Home Assistant. Weighings already received over Bluetooth are matched by impedance and weight. Runs every 30 minutes while Mi Fitness sync is on."
+    },
+    "upload_weighing": {
+      "name": "Upload a weighing to Mi Fitness",
+      "description": "Upload a Xiaomi 8-electrode weighing that only Home Assistant received over Bluetooth, for the chosen Mi Fitness member. Needs “Upload to Mi Fitness” on in the Xiaomi entry's data sources. Body composition is computed with the V432 model from the member's profile.",
+      "fields": {
+        "measured_ms": {
+          "name": "Measured at (ms)"
+        },
+        "person_id": {
+          "name": "Mi Fitness member ID"
+        }
+      }
+    },
+    "list_claims": {
+      "name": "List Xiaomi unclaimed items",
+      "description": "Read this scale's unclaimed items in the cloud and the household members they can go to."
+    },
+    "claim_member": {
+      "name": "Claim for a member",
+      "description": "Check the item and the member, then clear the unclaimed item after reading back the device and member history.",
+      "fields": {
+        "measured_ms": {
+          "name": "Measured on the scale at (ms)"
+        },
+        "claim_id": {
+          "name": "Unclaimed record ID"
+        },
+        "person_id": {
+          "name": "Home Assistant member ID"
+        },
+        "weight": {
+          "name": "Unclaimed weight (kg)"
+        }
+      }
+    },
+    "list_virtual_members": {
+      "name": "List Xiaomi virtual members",
+      "description": "Read the cloud virtual members that can be managed."
+    },
+    "add_virtual_member": {
+      "name": "Add a Xiaomi virtual member",
+      "description": "Create a member with these details and read the directory back.",
+      "fields": {
+        "name": {
+          "name": "Name"
+        },
+        "sex": {
+          "name": "Sex code (1 male, 2 female)"
+        },
+        "birthday": {
+          "name": "Birth date"
+        },
+        "height": {
+          "name": "Height (cm)"
+        },
+        "target_kg": {
+          "name": "Target weight (kg)"
+        }
+      }
+    },
+    "rename_virtual_member": {
+      "name": "Rename a Xiaomi virtual member",
+      "description": "Save the name for an existing member ID and read it back.",
+      "fields": {
+        "person_id": {
+          "name": "Member ID"
+        },
+        "expected_name": {
+          "name": "Name before saving"
+        },
+        "name": {
+          "name": "New name"
+        }
+      }
+    },
+    "remove_virtual_member": {
+      "name": "Remove a Xiaomi virtual member",
+      "description": "Remove the member from the cloud and read back to confirm.",
+      "fields": {
+        "person_id": {
+          "name": "Member ID"
+        },
+        "expected_name": {
+          "name": "Current name"
+        }
+      }
+    },
+    "list_measurements": {
+      "name": "List weighings",
+      "description": "List the weighings from all scales, with owner, source and body composition.",
+      "fields": {
+        "person_id": {
+          "name": "Member ID",
+          "description": "Only this member's weighings."
+        },
+        "pending_only": {
+          "name": "Only weighings to confirm"
+        },
+        "limit": {
+          "name": "At most"
+        }
+      }
+    },
+    "assign_measurement": {
+      "name": "Assign a weighing",
+      "description": "Give a weighing to a member. AFU body composition is recalculated from their profile; with no member it goes back to “to confirm”. With Mi Fitness sync on, Xiaomi 8-electrode weighings are synced to Mi Fitness where possible.",
+      "fields": {
+        "measurement_id": {
+          "name": "Measurement ID"
+        },
+        "person_id": {
+          "name": "Member ID"
+        }
+      }
+    },
+    "get_measurement": {
+      "name": "Get weighing details",
+      "description": "Return every value of one weighing, including the scale's segmental data and impedance.",
+      "fields": {
+        "measurement_id": {
+          "name": "Measurement ID"
+        }
+      }
+    },
+    "ignore_measurement": {
+      "name": "Ignore a weighing to confirm",
+      "description": "Stop offering this weighing to confirm (a guest's, for example). Only a local mark in Home Assistant; the record stays and can still be assigned later.",
+      "fields": {
+        "measurement_id": {
+          "name": "Measurement ID"
+        },
+        "ignored": {
+          "name": "Ignore",
+          "description": "Turn off to put it back to confirm."
+        }
+      }
+    },
+    "add_member": {
+      "name": "Add a household member",
+      "description": "Add a member, the same as “Add member” in the panel.",
+      "fields": {
+        "name": {
+          "name": "Name"
+        },
+        "sex": {
+          "name": "Sex"
+        },
+        "birth_year": {
+          "name": "Birth year"
+        },
+        "birth_month": {
+          "name": "Birth month"
+        },
+        "height_cm": {
+          "name": "Height (cm)"
+        },
+        "reference_weight_kg": {
+          "name": "Reference weight (kg)"
+        }
+      }
+    },
+    "update_member": {
+      "name": "Update a household member",
+      "description": "Change a member's details; body composition is recalculated from them.",
+      "fields": {
+        "member_id": {
+          "name": "Member ID"
+        },
+        "name": {
+          "name": "Name"
+        },
+        "sex": {
+          "name": "Sex"
+        },
+        "birth_year": {
+          "name": "Birth year"
+        },
+        "birth_month": {
+          "name": "Birth month"
+        },
+        "height_cm": {
+          "name": "Height (cm)"
+        },
+        "reference_weight_kg": {
+          "name": "Reference weight (kg)"
+        }
+      }
+    },
+    "remove_member": {
+      "name": "Remove a household member",
+      "description": "Remove a member and their entities; their weighings go back to “to confirm”.",
+      "fields": {
+        "member_id": {
+          "name": "Member ID"
+        }
+      }
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "weighed": "Weighed"
+    }
+  }
+}

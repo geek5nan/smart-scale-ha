@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+.storage/
+reports/
+*.session
+*.binding.json
+forward.json
+.env
+
+# Built from frontend/ (npm run build); shipped in release archives
+custom_components/smart_scale/frontend/smart-scale-panel.js
+custom_components/smart_scale/frontend/smart-scale-panel.js.map

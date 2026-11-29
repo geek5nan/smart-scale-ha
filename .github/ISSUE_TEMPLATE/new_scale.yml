@@ -1,0 +1,20 @@
+name: New scale
+description: Ask for, or offer to help with, support for another scale
+labels: [new scale]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Product name and model on the nameplate
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Advertised Bluetooth name or manufacturer data
+      description: From the Bluetooth advertisement monitor in Home Assistant, or nRF Connect
+  - type: textarea
+    id: captures
+    attributes:
+      label: Captures
+      description: Advertisements and GATT traffic during a weighing, if you have them (see “Adding a scale” in doc/en/development.md)

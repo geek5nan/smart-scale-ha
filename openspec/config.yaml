@@ -1,0 +1,19 @@
+schema: spec-driven
+
+context: |
+  Write OpenSpec artifacts in English. User and developer guides exist in English and Simplified Chinese.
+  smart_scale is a Home Assistant custom integration with a Python backend and a Lit panel.
+  Supported scales are the Chinese Xiaomi MS3001 and the AFU x Welland FG2508WB.
+  Bluetooth uses HA adapters or connectable ESPHome proxies. Mi Fitness sync and upload are optional.
+  HA stores measured records and member assignments locally. Tests can run against temporary HA Core.
+rules:
+  specs:
+    - Prefix vendor service capability IDs with the vendor name, for example xiaomi-account and xiaomi-mi-fitness.
+    - Reserve scale-<brand>-<model> capability IDs for concrete hardware models, including their change deltas.
+    - Keep shared HA behavior in platform capabilities, device protocol and calculation rules under the exact model, and vendor cloud API behavior in its service capability.
+    - For Xiaomi adapters, reference reusable account, binding and member services where supported. Keep wire fields and algorithm assumptions model-specific.
+    - Describe observable behavior with SHALL requirements and WHEN/THEN scenarios.
+    - Use synthetic measurements and identities in examples. Keep private captures, credentials and account data outside Git.
+  tasks:
+    - Reference the relevant offline tests or a reproducible acceptance check.
+    - Include compatibility with existing archives and replay when a change affects stored measurements.

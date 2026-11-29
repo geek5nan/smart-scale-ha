@@ -1,0 +1,60 @@
+import { age, when } from "./format";
+import type { Data, Hass, Member, Texts, Weighing } from "./types";
+
+/** What the panel's components read, and the actions they ask the panel to take. */
+export interface Actions {
+  assign(id: string, personId: string | null): Promise<void>;
+  ignore(id: string, ignored: boolean): Promise<void>;
+  openDetails(id: string): void;
+  openPicker(id: string): void;
+  openForm(memberId: string | null): void;
+  openConfirm(memberId: string): void;
+  removeMember(memberId: string): Promise<void>;
+  saveMember(memberId: string | null, data: Record<string, unknown>): Promise<void>;
+  closeDialog(token: number): void;
+  call<T = unknown>(service: string, data: Record<string, unknown>, response?: boolean): Promise<T>;
+  toast(message: string): void;
+}
+
+/**
+ * A snapshot handed to every component. The panel makes a new one whenever the data or the
+ * language changes, so components re-render exactly then and not on every Home Assistant update.
+ */
+export class Ctx {
+  constructor(
+    readonly hass: Hass,
+    readonly t: Texts,
+    readonly zh: boolean,
+    readonly data: Data,
+    readonly actions: Actions,
+  ) {}
+
+  get admin(): boolean { return !!this.hass.user?.is_admin; }
+
+  people(): Record<string, string> { return this.data.people || {}; }
+
+  member(personId: string | null | undefined): Member | undefined {
+    return personId ? (this.data.members || {})[personId] : undefined;
+  }
+
+  /** The household member a weighing belongs to, if that member still exists. */
+  owner(r: Weighing): string | null { return r.person && this.people()[r.person] ? r.person : null; }
+
+  sourceLabel(r: Weighing): string {
+    return this.t.sources[r.source] || this.data.sources?.[r.source]?.label || r.source || "";
+  }
+
+  when(iso: string, dateOnly = false): string { return when(iso, this.hass.language, this.t, dateOnly); }
+
+  age(member: Member | null | undefined): number | null { return age(member); }
+
+  weighingsOf(personId: string): Weighing[] { return this.data.measurements.filter((r) => this.owner(r) === personId); }
+
+  /** Each member's latest weight on any scale, or their reference weight before the first weighing. */
+  latestWeights(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const [pid, m] of Object.entries(this.data.members || {})) if (m.reference_weight_kg) out[pid] = m.reference_weight_kg;
+    for (const r of this.data.measurements) { const pid = this.owner(r); if (pid) out[pid] = r.weight_kg; }
+    return out;
+  }
+}
