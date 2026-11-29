@@ -29,6 +29,8 @@ npm run check    # TypeScript 类型检查
 
 推送和 Pull Request 会在 GitHub Actions 中运行 Python 测试、面板的类型检查和打包、[hassfest](https://developers.home-assistant.io/blog/2020/04/16/hassfest/) 和 HACS 校验。发布 Release 时，工作流会打包面板，把整个集成压成 `smart_scale.zip` 附到 Release 上，HACS 安装的就是这个压缩包。
 
+发布前可从成功的 CI 运行下载 `smart-scale-test-package` 构件，将其中的 `smart_scale.zip` 解压到测试 HA 的 `config/custom_components/smart_scale/`，然后重启测试实例。
+
 ## 提交代码
 
 采用 [GitHub flow](https://docs.github.com/zh/get-started/using-github/github-flow)：

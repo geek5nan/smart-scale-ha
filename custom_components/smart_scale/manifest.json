@@ -37,6 +37,7 @@
       "connectable": true
     }
   ],
+  "categories": ["health_wellbeing"],
   "codeowners": [
     "@geek5nan"
   ],

@@ -11,3 +11,4 @@ forward.json
 # Built from frontend/ (npm run build); shipped in release archives
 custom_components/smart_scale/frontend/smart-scale-panel.js
 custom_components/smart_scale/frontend/smart-scale-panel.js.map
+/smart_scale.zip
