@@ -24,7 +24,7 @@ When a new version comes out, HA offers a firmware update you can install with o
 
 ### Build it yourself (required for the Xiaomi scale)
 
-Also useful to encrypt the API or choose a device name. Create a device with the ESPHome Device Builder add-on in HA or with the ESPHome command line, using this configuration (an ESP32-C6 here). The `external_components` block swaps in a `bluetooth_connection` that retries a device with a 30–50 ms interval after a 7.5 ms attempt fails with `0x3e`; other devices connect as before. It is built on ESPHome 2026.11, so use ESPHome 2026.11.x.
+Also useful to encrypt the API or choose a device name. Create a device with the ESPHome Device Builder add-on in HA or with the ESPHome command line, using this configuration (an ESP32-C6 here). The `external_components` block swaps in a `bluetooth_connection` that, after two 7.5 ms attempts to a device fail with `0x3e`, opens that device with ESPHome's slower MEDIUM interval (8.75–11.25 ms); other devices connect as before. It is built on ESPHome 2026.11, so use ESPHome 2026.11.x. The same change is proposed upstream in [esphome/esphome#23518](https://github.com/esphome/esphome/pull/23518); once it ships in an ESPHome release, the `external_components` block is no longer needed.
 
 ```yaml
 esphome:
@@ -60,7 +60,7 @@ external_components:   # for the Xiaomi scale
     components: [bluetooth_connection]
 ```
 
-In the proxy's log, the Xiaomi scale's first attempt ends with `Link not established; next attempt uses relaxed connection parameters`, and the next one shows `Relaxed connection parameters (30-50ms)` followed by `Connection open`.
+In the proxy's log, the Xiaomi scale's second failed attempt shows `Link not established at FAST twice, next attempt uses MEDIUM`, and the next one shows `Opening with MEDIUM parameters` followed by `Connection open`. This happens once after each restart of the proxy, so the first weighing after one takes about half a minute to reach HA; later ones connect at once.
 
 ## Adding it to HA
 

@@ -24,7 +24,7 @@ HA 要通过蓝牙连接秤。HA 主机通常离秤太远，或者本身没有�
 
 ### 自己编译（小米秤必须）
 
-需要 API 加密或自定义设备名时也用这种方式。用 HA 的 ESPHome Device Builder 加载项或 ESPHome 命令行新建设备，配置如下（以 ESP32-C6 为例）。其中 `external_components` 换用一个改过的 `bluetooth_connection`：某个设备用 7.5 ms 连接、因 `0x3e` 失败后，下一次改用 30–50 ms，其他设备的连接方式不变。它基于 ESPHome 2026.11，请用 ESPHome 2026.11.x 编译。
+需要 API 加密或自定义设备名时也用这种方式。用 HA 的 ESPHome Device Builder 加载项或 ESPHome 命令行新建设备，配置如下（以 ESP32-C6 为例）。其中 `external_components` 换用一个改过的 `bluetooth_connection`：某个设备连续两次用 7.5 ms 连接、都因 `0x3e` 失败后，就改用 ESPHome 较慢的 MEDIUM 间隔（8.75–11.25 ms）连接它，其他设备的连接方式不变。它基于 ESPHome 2026.11，请用 ESPHome 2026.11.x 编译。同样的改动已经提交给上游（[esphome/esphome#23518](https://github.com/esphome/esphome/pull/23518)），等它进入 ESPHome 正式版后，就不再需要 `external_components` 这一段。
 
 ```yaml
 esphome:
@@ -60,7 +60,7 @@ external_components:   # 小米秤需要
     components: [bluetooth_connection]
 ```
 
-代理日志里，小米秤第一次连接会以 `Link not established; next attempt uses relaxed connection parameters` 结束，下一次显示 `Relaxed connection parameters (30-50ms)`，随后是 `Connection open`。
+代理日志里，小米秤第二次连接失败时会显示 `Link not established at FAST twice, next attempt uses MEDIUM`，下一次显示 `Opening with MEDIUM parameters`，随后是 `Connection open`。代理每次重启后都要这样走一遍，所以重启后的第一次称重大约要半分钟才进 HA，之后的称重会马上连上。
 
 ## 添加到 HA
 
