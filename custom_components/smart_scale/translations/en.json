@@ -46,14 +46,14 @@
       },
       "login_method": {
         "title": "Sign in to the Xiaomi account that owns this scale",
-        "description": "First bind the scale in Mi Fitness. If you only have Mi Fitness installed, choose account and password. If you also use Xiaomi Home, you can scan a QR code instead.",
+        "description": "First bind this scale in Mi Fitness, then sign in with the same account. Scan with WeChat or Xiaomi Home.",
         "menu_options": {
-          "qr": "Scan with Xiaomi Home",
+          "qr": "Scan with WeChat or Xiaomi Home",
           "login": "Account and password"
         }
       },
       "qr": {
-        "title": "Sign in by scanning with Xiaomi Home"
+        "title": "Scan to sign in to your Xiaomi account"
       },
       "retry_directory": {
         "title": "Retry binding directory",
@@ -76,7 +76,7 @@
       },
       "sources": {
         "title": "Where data comes from",
-        "description": "Pick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.",
+        "description": "When adding a scale by signing in, reaching this page means Home Assistant found your bound 8-electrode scale. Choose your data sources and submit.\n\nPick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.",
         "data": {
           "ble_enabled": "Read over Bluetooth",
           "cloud_enabled": "Sync with Mi Fitness",
@@ -127,6 +127,7 @@
     },
     "abort": {
       "already_configured": "已配置此集成",
+      "reconfigure_successful": "Xiaomi scale setup is complete. Return to the Body scale panel.",
       "reauth_successful": "Signed in again",
       "afu_no_options": "AFU scales have no options.",
       "no_owned_scales": "This Xiaomi account has not bound a Xiaomi 8-Electrode Body Composition Scale (XMTZC01YM) itself. Sign in with the account that bound the scale in Mi Fitness.",
@@ -136,7 +137,7 @@
       "afu_added": "Added this AFU scale under “AFU × Welland”."
     },
     "progress": {
-      "qr_scan": "Scan the code below with the Xiaomi Home app's scanner and confirm on the phone. This page continues by itself once you confirm.\n\n![Xiaomi sign-in code]({image})\n\nThe code is valid for about five minutes. If it does not show, [open the sign-in page in a new window]({link})."
+      "qr_scan": "Scan with WeChat or Xiaomi Home and confirm the Xiaomi sign-in on your phone. Then return to this Home Assistant window. If WeChat opens the Xiaomi Account Center, you can close that page. Home Assistant continues automatically when it receives confirmation.\n\n![Xiaomi sign-in code]({image})\n\nThe code is valid for about five minutes. If it does not show, [open the sign-in page in a new window]({link})."
     }
   },
   "entity": {

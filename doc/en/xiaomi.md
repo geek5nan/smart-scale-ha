@@ -7,7 +7,7 @@
 The Xiaomi scale encrypts its Bluetooth data, so HA needs the scale's Bluetooth key. The key belongs to the Xiaomi account the scale is bound to; signing in once while adding the scale fetches it for you.
 
 1. Settings > Devices & services > Add integration > Smart Scale > Xiaomi 8-Electrode Body Composition Scale.
-2. Choose “Sign in to that Xiaomi account to get the key” and scan the code with the Xiaomi Home app (or use the password and an SMS code). Use the account the scale is bound to.
+2. Choose “Sign in to that Xiaomi account to get the key”. Scan with WeChat or Xiaomi Home and confirm the account that owns the scale. Return to Home Assistant; if WeChat opens the Xiaomi Account Center, you can close that page. Account and password sign-in is also available.
 3. Choose where data comes from:
    - **Read over Bluetooth**: readings arrive a few seconds after you step on, without the cloud. Recommended.
    - **Sync with Mi Fitness**: optional; see [below](#mi-fitness-optional).
