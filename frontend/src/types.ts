@@ -56,6 +56,7 @@ export interface SourceInfo {
 }
 
 export interface Data {
+  scales?: {id: string; name: string}[];
   measurements: Weighing[];
   people: Record<string, string>;
   members: Record<string, Member>;

@@ -22,6 +22,8 @@ export const shared = css`
   header h1 { flex:1; margin:0; font-size:20px; font-weight:400; letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   header .iconbtn { color:inherit; }
   main { max-width:1180px; margin:0 auto; padding:var(--gap) var(--gap) 48px; display:flex; flex-direction:column; gap:28px; }
+  .settings-links { display:flex; flex-wrap:wrap; gap:4px 16px; }
+  .settings-links a { color:var(--primary-color); padding:6px 0; text-underline-offset:3px; }
   .section-head { display:flex; align-items:center; gap:12px; margin:0 4px 12px; min-height:32px; }
   h2 { margin:0; font-size:15px; font-weight:500; color:var(--muted); letter-spacing:.02em; flex:1; }
   .card { background:var(--surface); border-radius:var(--radius); border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--line));

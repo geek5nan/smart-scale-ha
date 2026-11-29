@@ -509,6 +509,9 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
 
             listing = await hass.services.async_call(DOMAIN, "list_measurements", {}, blocking=True,
                                                      return_response=True)
+            expected_scales = [d for e in (mi, afu) for d in dr.async_entries_for_config_entry(dr.async_get(hass), e.entry_id)]
+            self.assertEqual({s["id"] for s in listing["scales"]}, {d.id for d in expected_scales})
+            self.assertIn({"id": device.id, "name": device.name}, listing["scales"])
             mine, pending = listing["measurements"]
             self.assertEqual((mine["source"], mine["person"], mine["metrics"]["body_fat"], mine["metrics"]["heart_rate"]),
                              ("ms3001", alex, 24.6, 72))

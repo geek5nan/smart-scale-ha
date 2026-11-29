@@ -187,7 +187,11 @@ export class SmartScalePanel extends LitElement implements Actions {
     if (!ctx) return html`<section><div class="members"><div class="skeleton"></div><div class="skeleton"></div></div></section>`;
     const people = Object.keys(ctx.people());
     const pending = people.length && ctx.data.measurements.some((r) => r.pending && !r.ignored);
-    return html`${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
+    return html`${ctx.admin ? html`<nav class="settings-links" aria-label=${t.settings}>
+        <a href="/config/integrations/integration/smart_scale">${t.integrationSettings}</a>
+        ${(ctx.data.scales || []).map(scale => html`<a href=${`/config/devices/device/${encodeURIComponent(scale.id)}`}> ${t.deviceSettings(scale.name)}</a>`)}
+      </nav>` : nothing}
+      ${pending ? html`<section><ss-pending-list .ctx=${ctx}></ss-pending-list></section>` : nothing}
       <section><div class="section-head"><h2>${t.members}</h2>
         ${ctx.admin ? [...ctx.identityProviders()].map(([provider, s]) =>
           s.directory_action ? html`<button class="btn text" @click=${() => { this.dialog = {kind:"directory", provider, action:s.directory_action!, token:++this.tokens}; }}>${t.fromDirectory(t.providers[provider] || s.label)}</button>` :

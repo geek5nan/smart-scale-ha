@@ -272,7 +272,10 @@
     "loadingDirectory": "读取中…",
     "accountOwner": "账号本人",
     "linkTo": "关联到「{0}」",
-    "birthYearLabel": "出生年份"
+    "birthYearLabel": "出生年份",
+    "settings": "设置",
+    "integrationSettings": "Smart Scale 集成设置",
+    "deviceSettings": "{0}设置"
   },
   "params": {
     "weight": "体重",

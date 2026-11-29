@@ -11,7 +11,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dis
 from homeassistant.helpers.service import async_register_admin_service
 
 from .. import i18n
-from ..const import DOMAIN, EVENT_WEIGHING
+from ..const import DOMAIN, EVENT_WEIGHING, MODEL_HOUSEHOLD, model
 from ..errors import error
 from ..core import bodycomp, measurements as measurements_mod, people as people_mod, timeline
 
@@ -80,6 +80,18 @@ async def register_panel(hass, entry):
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_PATH, warn_if_unknown=False))
 
 
+def scale_devices(hass):
+    """Device settings destinations, including sleeping scales and excluding household profiles."""
+    registry = dr.async_get(hass)
+    devices = {}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if model(entry) == MODEL_HOUSEHOLD:
+            continue
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            devices[device.id] = {"id": device.id, "name": device.name_by_user or device.name or entry.title}
+    return sorted(devices.values(), key=lambda item: (item["name"].casefold(), item["id"]))
+
+
 def register_services(hass, people, store, announcer):
     def marked(weighing):
         return {**weighing, "ignored": weighing["pending"] and weighing["id"] in store.ignored}
@@ -95,7 +107,7 @@ def register_services(hass, people, store, announcer):
         return {"measurements": rows[-call.data["limit"]:],
                 "people": people.choices(),
                 "members": {pid: dict(p) for pid, p in people.people.items()},
-                "sources": sources}
+                "sources": sources, "scales": scale_devices(hass)}
 
     async def assign_measurement(call):
         weighing_id = call.data["measurement_id"]

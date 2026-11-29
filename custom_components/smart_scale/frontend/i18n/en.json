@@ -272,7 +272,10 @@
     "loadingDirectory": "Loading…",
     "accountOwner": "Account owner",
     "linkTo": "Link to {0}",
-    "birthYearLabel": "Birth year"
+    "birthYearLabel": "Birth year",
+    "settings": "Settings",
+    "integrationSettings": "Smart Scale settings",
+    "deviceSettings": "{0} settings"
   },
   "params": {
     "weight": "Weight",
