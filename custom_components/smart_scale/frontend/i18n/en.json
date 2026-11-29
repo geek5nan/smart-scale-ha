@@ -33,7 +33,7 @@
     "sinceLast": "since last",
     "nobody": "No weighings yet",
     "noMembers": "No household members yet",
-    "xiaomiFirstWeighing": "Your Xiaomi scale has been added. Weigh once to see a record in the history below. For personal history, add a household member and link the Xiaomi identity from their report.",
+    "xiaomiFirstWeighing": "Your Xiaomi scale has been added. For Bluetooth readings, fully close Mi Fitness on your phone before stepping on the scale. Your weighing will appear in the history below. For personal history, add a household member and link the Xiaomi identity from their report.",
     "noMembersHint": "Add a household member to see their personal weighing history.",
     "addFirst": "Add the first member",
     "noHistory": "No weighings match",

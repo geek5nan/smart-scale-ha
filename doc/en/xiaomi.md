@@ -12,12 +12,11 @@ The Xiaomi scale encrypts its Bluetooth data, so HA needs the scale's Bluetooth 
    - **Read over Bluetooth**: readings arrive a few seconds after you step on, without the cloud. Recommended.
    - **Sync with Mi Fitness**: optional; see [below](#mi-fitness-optional).
    - **Upload to Mi Fitness**: optional, off by default.
+4. **Before your first Bluetooth weighing in HA, fully close Mi Fitness on your phone.** The app can keep the scale connected in the background after you return to the home screen. On iPhone, swipe Mi Fitness up in the app switcher. On Android, use Force stop in App info. Then step on barefoot, hold the handle until the scale displays body fat, and check the Body scale panel in HA.
 
 If you already have the key, choose “Enter the key yourself” in step 2. With only Bluetooth on, the sign-in is used just to get the key and is not kept.
 
 One Xiaomi scale per HA is supported for now.
-
-> Close the Mi Fitness app on your phone before weighing. While the app is connected to the scale, HA misses the weighing.
 
 ## Linking household members
 
@@ -50,7 +49,7 @@ Settings > Devices & services > Smart Scale > ⋮ on the “Xiaomi” entry > Re
 ## FAQ
 
 **I weighed, but HA got nothing?**
-Most likely the phone app was connected to the scale. Close it and weigh again; with sync on, the weighing is filled in within 30 minutes.
+If the scale displays a result but HA history is empty, Mi Fitness may still be connected in the background. Fully close it and try another weighing. If Mi Fitness sync is on and the missed report reached Xiaomi’s cloud, a later sync can fill it in.
 
 **Is HA's body fat the same as the app's?**
 Yes. HA uses the same model as the scale and the app, with the sex, age and height you entered in HA. If those differ from the app, so will the results.
