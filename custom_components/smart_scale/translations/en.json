@@ -35,7 +35,7 @@
       },
       "afu_confirm": {
         "title": "AFU × Welland A1 body scale",
-        "description": "Home Assistant connects to this scale over Bluetooth. After adding it, register household members in the sidebar “Body scale” panel: Home Assistant recognises who stepped on by weight, sends that person's profile to the scale to measure impedance, and works out body fat and more."
+        "description": "Home Assistant connects to this scale over Bluetooth. After adding it, register household members in the sidebar “Body scale” panel: Home Assistant recognises who stepped on by weight, sends that person's profile to the scale to measure impedance, and works out body fat and more.\n\nAfter setup, open Body scale in the HA sidebar to see weighings and add household members."
       },
       "choose_scale": {
         "title": "Choose the scale",
@@ -76,7 +76,7 @@
       },
       "sources": {
         "title": "Where data comes from",
-        "description": "When adding a scale by signing in, reaching this page means Home Assistant found your bound 8-electrode scale. Choose your data sources and submit.\n\nPick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.",
+        "description": "When adding a scale by signing in, reaching this page means Home Assistant found your bound 8-electrode scale. Choose your data sources and submit.\n\nPick at least one. With both on, Bluetooth is live and Mi Fitness fills the gaps.\n\nAfter setup, open Body scale in the HA sidebar to see weighings and add household members.",
         "data": {
           "ble_enabled": "Read over Bluetooth",
           "cloud_enabled": "Sync with Mi Fitness",

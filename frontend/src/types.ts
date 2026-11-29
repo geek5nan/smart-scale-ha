@@ -41,6 +41,7 @@ export interface Member {
 export interface SourceInfo {
   label?: string;
   link_field?: string;
+  unnamed_identities?: string[];
   link_choices?: Record<string, string>;
   claim?: boolean;
 }

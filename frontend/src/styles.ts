@@ -133,7 +133,7 @@ export const shared = css`
 
   /* Empty and loading */
   .empty { padding:40px 24px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px; }
-  .empty .icon { width:48px; height:48px; color:var(--muted); opacity:.6; }
+  .empty > .icon { width:48px; height:48px; color:var(--muted); opacity:.6; }
   .empty b { font-weight:500; font-size:16px; }
   .skeleton { height:340px; border-radius:var(--radius); background:linear-gradient(90deg, var(--surface) 0%, color-mix(in srgb, var(--muted) 10%, var(--surface)) 50%, var(--surface) 100%);
     background-size:200% 100%; animation:shimmer 1.4s ease-in-out infinite; border:1px solid var(--line); }

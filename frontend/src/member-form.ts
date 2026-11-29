@@ -1,5 +1,6 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
+import { fmt } from "./format";
 import { shared } from "./styles";
 import type { Member } from "./types";
 import { ModalDialog } from "./widgets";
@@ -34,7 +35,7 @@ export class MemberForm extends ModalDialog {
       return html`<div class="field"><span class="label">${f[field] || s.label}</span>
         <div class="input"><select name=${field} data-link ?disabled=${empty}>
           <option value="">${f.noLink}</option>
-          ${Object.entries(choices).map(([id, name]) => html`<option value=${id} ?selected=${current === id}>${name}</option>`)}
+          ${Object.entries(choices).map(([id, name]) => html`<option value=${id} ?selected=${current === id}>${field === "ms3001_person" ? this.ctx.xiaomiName(id, name) : name}</option>`)}
         </select></div>
         ${empty ? html`<span class="hint">${f.noLinkChoices}</span>` : nothing}</div>`;
     });
@@ -69,6 +70,11 @@ export class MemberForm extends ModalDialog {
 
   protected body() {
     const t = this.ctx.t, f = t.form, m = this.member(), year = new Date().getFullYear();
+    const latest = this.ctx.data.measurements.at(-1);
+    const identity = latest?.ms3001_identity;
+    const suggest = !this.memberId && latest && identity && !latest.ignored && !latest.person &&
+      identity in (this.ctx.data.sources?.ms3001?.link_choices || {}) &&
+      !Object.values(this.ctx.data.members).some(person => person.ms3001_person === identity);
     const sex = (value: string, label: string) => html`<input type="radio" name="sex" id=${`sex-${value}`} value=${value}
         ?checked=${(value === "male") === !!m.male}><label for=${`sex-${value}`}>${label}</label>`;
     return html`<form class="dlg" novalidate @submit=${(ev: Event) => this.submit(ev)}>
@@ -92,7 +98,17 @@ export class MemberForm extends ModalDialog {
             .value=${String(m.reference_weight_kg ?? "")}><span class="suffix">kg</span></div></div>
       </div>
       <div class="hint muted small">${f.referenceHint}</div>
+      ${!this.memberId && latest && !latest.person && !latest.ignored && latest.weight_kg >= 2 && latest.weight_kg <= 300
+        ? html`<button type="button" class="btn text" @click=${() => {
+          const input = this.form.querySelector<HTMLInputElement>('[name="reference_weight_kg"]');
+          if (input) input.value = String(latest.weight_kg);
+        }}>${t.useLatestWeight(fmt("weight", latest.weight_kg))}</button>` : nothing}
       ${this.links(m)}
+      ${suggest ? html`<p class="hint">${t.suggestIdentity(this.ctx.when(latest.measured_at), fmt("weight", latest.weight_kg), this.ctx.xiaomiName(identity, latest.person_name || ""))}
+        <button class="btn text" type="button" @click=${() => {
+          const field = this.form.querySelector<HTMLSelectElement>('[name="ms3001_person"]');
+          if (field) field.value = identity;
+        }}>${t.useIdentity}</button></p>` : nothing}
       ${this.error ? html`<div class="form-error">${this.error}</div>` : nothing}
       <div class="dlg-actions">
         ${this.memberId ? html`<button type="button" class="btn danger" @click=${() => this.ctx.actions.openConfirm(this.memberId)}>${t.remove}</button>` : nothing}

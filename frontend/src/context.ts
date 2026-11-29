@@ -40,6 +40,13 @@ export class Ctx {
   /** The household member a weighing belongs to, if that member still exists. */
   owner(r: Weighing): string | null { return r.person && this.people()[r.person] ? r.person : null; }
 
+  xiaomiName(identity?: string | null, fallback = ""): string {
+    const source = this.data.sources?.ms3001;
+    if (!identity || !source?.unnamed_identities?.includes(identity)) return fallback;
+    const [account, member] = identity.split(":");
+    return member === "0" ? this.t.identityOwner(account.slice(-4)) : this.t.identityMember(member.slice(-4));
+  }
+
   sourceLabel(r: Weighing): string {
     return this.t.sources[r.source] || this.data.sources?.[r.source]?.label || r.source || "";
   }

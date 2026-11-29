@@ -242,7 +242,8 @@ def info(hass) -> dict:
     for _, record in rows(hass):
         if (ident := record_identity(record, persons)) and ident not in choices:
             choices[ident] = label(hass, ident)
-    return {"label": "Xiaomi 8-electrode", "link_field": "ms3001_person", "link_choices": choices, "claim": claimable(hass)}
+    return {"label": "Xiaomi 8-electrode", "link_field": "ms3001_person", "link_choices": choices,
+            "unnamed_identities": [ident for ident in choices if not names.get(ident)], "claim": claimable(hass)}
 
 
 async def claim(hass, call, weighing_id: str, person_id, member: dict | None):

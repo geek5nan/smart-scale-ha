@@ -38,7 +38,7 @@ export class HistoryList extends LitElement {
             <span class="c-owner"><button class="owner" @click=${() => ctx.actions.openPicker(r.id)}>
               ${pid ? html`<span class="avatar sm">${initial(people[pid])}</span><span>${people[pid]}</span>`
                 : r.pending ? html`<span class="avatar sm ghost">?</span><span class="muted">${t.unassigned}</span>`
-                : html`<span class="avatar sm ghost">${initial(r.person_name)}</span><span class="muted">${r.person_name || ""} · ${t.unlinked}</span>`}
+                : html`<span class="avatar sm ghost">${initial(ctx.xiaomiName(r.ms3001_identity, r.person_name || ""))}</span><span class="muted">${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}</span>`}
             </button>
               ${pid && ctx.admin && r.ms3001_identity && !ctx.member(pid)?.ms3001_person
                 ? html`<button class="btn text" @click=${() => ctx.actions.openForm(pid)}>${t.linkXiaomiMember}</button>` : nothing}

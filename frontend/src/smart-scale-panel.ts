@@ -187,7 +187,7 @@ export class SmartScalePanel extends LitElement implements Actions {
       <section><div class="section-head"><h2>${t.members}</h2></div>
         ${people.length ? html`<div class="members">${repeat(people, (pid) => pid, (pid) =>
             html`<ss-member-card .ctx=${ctx} personId=${pid}></ss-member-card>`)}</div>`
-          : html`<div class="card empty">${icon("account")}<b>${t.noMembers}</b><span class="muted">${ctx.data.sources?.ms3001 && !ctx.data.measurements.length ? t.xiaomiFirstWeighing : t.noMembersHint}</span>
+          : html`<div class="card empty">${icon("account")}<b>${ctx.data.measurements.length ? t.recordsReady : t.noMembers}</b><span class="muted">${ctx.data.sources?.ms3001 && !ctx.data.measurements.length ? t.xiaomiFirstWeighing : ctx.data.measurements.at(-1)?.ms3001_identity ? t.linkFirstHint : t.noMembersHint}</span>
             ${ctx.admin ? html`<button class="btn filled" style="margin-top:8px" @click=${() => this.openForm(null)}>${icon("plus")}${t.addFirst}</button>` : nothing}</div>`}
       </section>
       <section><ss-history-list .ctx=${ctx}></ss-history-list></section>`;
