@@ -132,13 +132,16 @@ function controls(t: Texts, params: Record<string, number>) {
     html`<div><b class="num">${text(k, Number(params[k]))}</b><span>${R.ctl[k]}</span></div>`)}</div></div>`;
 }
 
-/** The visual report for one weighing, or null when it has nothing beyond the weight. */
+/**
+ * The visual report for one weighing, or null when it has nothing beyond the weight or nobody has claimed it:
+ * ranges, scores and suggested changes only mean something for a known person.
+ */
 export function report(ctx: Ctx, r: Weighing, details: Details) {
   const t = ctx.t, R = t.rep, v = values(r, details), prof = profile(ctx, r, v);
-  if (v.bmi == null && v.fat == null) return null;
+  if (!prof.member || (v.bmi == null && v.fat == null)) return null;
   const specs = ranges(t, v, prof), zh = ctx.zh;
-  const flagged = specs.filter((s) => s.tones[s.index] !== "ok")
-    .map((s) => (zh ? `${R.items[s.key]}${s.labels[s.index]}` : `${R.items[s.key]} ${s.labels[s.index].toLowerCase()}`));
+  // Name what is outside its range; the bars below carry the band, so the headline stays neutral.
+  const flagged = specs.filter((s) => s.tones[s.index] !== "ok").map((s) => R.items[s.key] || s.key);
   const who = [prof.male == null ? null : prof.male ? t.male : t.female, prof.age != null ? `${prof.age} ${R.years}` : null,
     prof.member?.height_cm ? `${prof.member.height_cm} cm` : null].filter(Boolean).join(" · ");
   const p = v.params;
@@ -152,7 +155,7 @@ export function report(ctx: Ctx, r: Weighing, details: Details) {
       ${v.score != null ? html`<div class="big num">${Number(v.score).toFixed(0)}${R.points ? html`<small>${R.points}</small>` : nothing}</div>` : nothing}
       <div class="text"><div class="muted small">${[v.score != null ? R.score : "", who].filter(Boolean).join(" · ")}</div>
         <div>${flagged.length ? R.attention(flagged.join(zh ? "、" : ", ")) : R.allGood}</div>
-        ${prof.male == null ? html`<div class="muted small">${R.needProfile}</div>` : nothing}</div>
+        <div class="muted small">${R.disclaimer}</div></div>
     </div>
     <div class="rcard"><h4>${R.ranges}</h4><div class="ranges">${specs.map((spec) => rangeBar(t, spec))}</div></div>
     ${type || facts.length ? html`<div class="rgrid">

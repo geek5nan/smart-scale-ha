@@ -56,7 +56,7 @@
       "tabReport": "Report",
       "tabData": "Data",
       "score": "Body score",
-      "points": "",
+      "points": "/ 100",
       "ranges": "Figures and reference ranges",
       "bodyType": "Body type",
       "segments": "Segments",
@@ -64,10 +64,9 @@
       "muscle": "Muscle",
       "controls": "Suggested changes",
       "assessment": "Assessment",
-      "attention": "Worth a look: {0}",
+      "attention": "Outside the reference range: {0}",
       "allGood": "Every figure is within its reference range",
-      "needProfile": "Link the weighing to a household member to see the ranges that depend on sex",
-      "note": "Ranges: BMI per the Chinese adult standard (WS/T 428); appendicular muscle index per AWGS 2019; heart rate 60–100 bpm; body fat, water, protein, bone and visceral fat use common reference values, not split by age. They may differ slightly from the scale's app. For reference only, not medical advice.",
+      "note": "Ranges: BMI per the Chinese adult standard (WS/T 428); appendicular muscle index per AWGS 2019; heart rate 60–100 bpm; body fat, water, protein, bone and visceral fat use common reference values, not split by age. They may differ slightly from the scale's app.",
       "lose": "−{0} kg",
       "gain": "+{0} kg",
       "keep": "Keep",
@@ -156,7 +155,10 @@
         "recommended_calories_intake": "Recommended intake",
         "muscle": "Muscle mass"
       },
-      "years": "y"
+      "years": "y",
+      "disclaimer": "For reference only, not medical advice.",
+      "claimFirst": "No one has claimed this weighing yet. Choose who stood on the scale to see a report with ranges for their sex and age.",
+      "chooseOwner": "Choose who weighed"
     },
     "details": "Weighing details",
     "showDetails": "Details",
@@ -302,7 +304,12 @@
       "cloud_enabled": "Every 30 minutes, fill in weighings Bluetooth missed from Mi Fitness. Keeps a Xiaomi sign-in.",
       "upload_to_mi_fitness": "Send weighings only Home Assistant received to Mi Fitness, so the phone app stays complete. Needs Mi Fitness sync.",
       "read_directory_once": "Import the Mi Fitness member list once to add or link household members, without keeping sync on."
-    }
+    },
+    "importTitle": "Import members from Mi Fitness",
+    "importIntro": "Home Assistant reads the member list from your Xiaomi account once, so you can add or link household members. If it is not signed in to Xiaomi yet, you will scan a QR code with WeChat or Xiaomi Home. Your sync settings stay as they are.",
+    "importStart": "Read members",
+    "importBack": "Other data source settings",
+    "saveAndRead": "Save and read members"
   },
   "params": {
     "weight": "Weight",

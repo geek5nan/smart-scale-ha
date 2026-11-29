@@ -45,7 +45,8 @@ export const shared = css`
   .btn.tonal:hover { background:var(--tint-strong); }
   .btn.text { color:var(--primary-color); padding:0 12px; }
   .btn.text:hover { background:var(--tint); }
-  .btn.inline-action { align-self:flex-start; justify-self:start; margin-left:-12px; }
+  .btn.inline-action { align-self:flex-start; justify-self:start; margin-left:-12px; max-width:calc(100% + 12px);
+    height:auto; min-height:36px; padding:6px 12px; white-space:normal; text-align:left; }
   .btn.danger { color:var(--error-color, #db4437); padding:0 12px; }
   .btn.danger:hover { background:color-mix(in srgb, var(--error-color, #db4437) 10%, transparent); }
   header .btn.tonal { background:color-mix(in srgb, currentColor 16%, transparent); color:inherit; }
@@ -161,7 +162,7 @@ export const shared = css`
   .field { display:flex; flex-direction:column; gap:6px; }
   .field > .label { font-size:12px; color:var(--muted); font-weight:500; }
   .field .hint { font-size:12px; color:var(--muted); }
-  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:end; }
   .input { position:relative; display:flex; align-items:center; }
   .input input, .input select { width:100%; height:48px; padding:0 14px; border-radius:12px; font:inherit; font-size:16px; color:var(--primary-text-color);
     background:color-mix(in srgb, var(--muted) 8%, transparent); border:1px solid transparent; transition:border-color .15s, background .15s; appearance:none; -moz-appearance:textfield; }
@@ -228,7 +229,7 @@ export const shared = css`
   .ctl { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
   .ctl div { padding:10px; border-radius:12px; background:color-mix(in srgb, var(--muted) 8%, transparent); }
   .ctl b { display:block; font-size:18px; font-weight:400; } .ctl span { font-size:11px; color:var(--muted); }
-  .note { font-size:11px; color:var(--muted); line-height:1.5; }
+  .note { font-size:13px; max-width:72ch; color:var(--muted); line-height:1.5; }
   dialog { overflow:auto; }
   .facts { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; font-size:14px; }
   .facts dt { color:var(--muted); } .facts dd { margin:0; }
