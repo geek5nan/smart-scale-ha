@@ -238,9 +238,9 @@
       "referenceHint": "Recognises them before their first weighing; after that the latest weighing counts",
       "ms3001_person": "Xiaomi 8-electrode scale member",
       "noLink": "Not linked",
-      "noLinkChoices": "No Xiaomi identities are available yet. Take a body composition measurement that the scale attributes to a member, then return here to link it. Mi Fitness sync can also supply the member list."
+      "noLinkChoices": "No Xiaomi identities are available yet. Take a body composition measurement that the scale attributes to a member, then return here to link it. Mi Fitness sync can also supply the member list.",
+      "monthOptional": "Birth month (optional)"
     },
-    "month": "Invalid Date",
     "age": "{0} y",
     "male": "Male",
     "female": "Female",
@@ -262,7 +262,6 @@
     "providers": {
       "xiaomi_mi_fitness": "Mi Fitness"
     },
-    "optionalMonth": "Add birth month (optional)",
     "fromDirectory": "Add or link from {0}",
     "directoryOffline": "Under Reconfigure → Weighing data and member import, select “Read {0} members once” to import members.",
     "pickCloud": "Choose a cloud member",
@@ -297,7 +296,13 @@
       "members": "Members"
     },
     "addScale": "Add scale",
-    "noSourceSettings": "The configured scales have no adjustable data sources."
+    "noSourceSettings": "The configured scales have no adjustable data sources.",
+    "sourceHints": {
+      "ble_enabled": "Read weight and impedance a few seconds after someone steps on, through a Bluetooth proxy near the scale. No cloud involved.",
+      "cloud_enabled": "Every 30 minutes, fill in weighings Bluetooth missed from Mi Fitness. Keeps a Xiaomi sign-in.",
+      "upload_to_mi_fitness": "Send weighings only Home Assistant received to Mi Fitness, so the phone app stays complete. Needs Mi Fitness sync.",
+      "read_directory_once": "Import the Mi Fitness member list once to add or link household members, without keeping sync on."
+    }
   },
   "params": {
     "weight": "Weight",

@@ -19,8 +19,15 @@ type Field = typeof fields[number];
 @customElement("ss-source-settings")
 export class SourceSettings extends LitElement {
   static override styles = [shared, css`
-    .dlg label { display:flex; align-items:center; gap:10px; padding:8px 0; }
-    .dlg input { accent-color:var(--primary-color); }
+    .dlg { gap:4px; }
+    .option { display:flex; align-items:flex-start; gap:12px; padding:10px 12px; margin:0 -12px; border-radius:14px; cursor:pointer; }
+    .option:hover { background:var(--tint); }
+    .option input { width:20px; height:20px; margin:1px 0 0; flex:none; accent-color:var(--primary-color); cursor:pointer; }
+    .option input:disabled { cursor:default; }
+    .option input:disabled + span { opacity:.55; }
+    .option .name { display:block; font-weight:500; }
+    .option .hint { display:block; margin-top:2px; font-size:13px; line-height:1.45; color:var(--muted); }
+    .btn.filled { margin-top:12px; }
   `];
   @property({attribute:false}) accessor ctx!: Ctx;
   @property() accessor entryId = "";
@@ -117,10 +124,11 @@ export class SourceSettings extends LitElement {
       ${this.busy && !flow ? html`<p role="status">${t.loadingDirectory}</p>` : nothing}
       ${this.directoryPending && !this.busy ? html`<button class="btn tonal" @click=${() => this.run(() => this.showImportedDirectory())}>${t.pickCloud}</button>` : nothing}
       ${flow?.step_id === "sources" ? html`
-        ${fields.map(key => html`<label><input type="checkbox" .checked=${!!this.values[key]}
+        ${fields.map(key => html`<label class="option"><input type="checkbox" .checked=${!!this.values[key]}
           ?disabled=${this.busy || (key === "upload_to_mi_fitness" && !this.values.cloud_enabled)}
           @change=${(e: Event) => { this.values = {...this.values,[key]:(e.target as HTMLInputElement).checked};
-            if (!this.values.cloud_enabled) this.values.upload_to_mi_fitness = false; }}>${t.sourceFields[key]}</label>`)}
+            if (!this.values.cloud_enabled) this.values.upload_to_mi_fitness = false; }}>
+          <span><span class="name">${t.sourceFields[key]}</span><span class="hint">${t.sourceHints[key]}</span></span></label>`)}
         ${flow.errors?.base ? html`<p class="form-error" role="alert">${t.sourceErrors[flow.errors.base] || t.settingsFallback}</p>` : nothing}
         <button class="btn filled" ?disabled=${this.busy || (!this.values.ble_enabled && !this.values.cloud_enabled)}
           @click=${() => this.run(async () => this.accept(await this.next(this.values)))}>${t.save}</button>` : nothing}

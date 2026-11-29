@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
-import { fmt } from "./format";
+import { fmt, monthName } from "./format";
 import { shared } from "./styles";
 import type { IdentityChoice, Member } from "./types";
 import { ModalDialog } from "./widgets";
@@ -8,7 +8,8 @@ import { ModalDialog } from "./widgets";
 /** Add or edit a household member: name, sex, birth, height, reference weight, and links to scales. */
 @customElement("ss-member-form")
 export class MemberForm extends ModalDialog {
-  static override styles = [shared, css`:host { display:contents; }`];
+  static override styles = [shared, css`:host { display:contents; }
+    .suggestion { display:flex; flex-direction:column; gap:4px; margin:0; font-size:14px; line-height:1.5; color:var(--muted); }`];
 
   @property() accessor memberId = "";   // empty for a new member
   @property() accessor weighingId = "";
@@ -92,13 +93,16 @@ export class MemberForm extends ModalDialog {
       <div class="field"><label class="label" for="name">${f.name}</label>
         <div class="input"><input id="name" name="name" required maxlength="40" autocomplete="off" .value=${m.name || ""} ?autofocus=${!this.memberId}></div></div>
       <div class="field"><span class="label">${f.sex}</span><div class="radio" role="radiogroup" aria-label=${f.sex}>${sex("male", f.male)}${sex("female", f.female)}</div></div>
-      <div class="field"><label class="label" for="birth_year">${t.birthYearLabel}</label><div>
-        <div class="input"><input id="birth_year" name="birth_year" type="number" inputmode="numeric" min="1900" max=${year} required
-          placeholder=${f.year} .value=${String(m.birth_year ?? "")}></div>
-        <details ?open=${!!m.birth_month}><summary>${t.optionalMonth}</summary><div class="input"><select name="birth_month" aria-label=${f.month}>
-          <option value="">${f.monthNone}</option>
-          ${[...Array(12).keys()].map((i) => html`<option value=${i + 1} ?selected=${m.birth_month === i + 1}>${t.month(i + 1)}</option>`)}
-        </select></div></details></div></div>
+      <div class="pair">
+        <div class="field"><label class="label" for="birth_year">${t.birthYearLabel}</label>
+          <div class="input"><input id="birth_year" name="birth_year" type="number" inputmode="numeric" min="1900" max=${year} required
+            placeholder=${f.year} .value=${String(m.birth_year ?? "")}></div></div>
+        <div class="field"><label class="label" for="birth_month">${f.monthOptional}</label>
+          <div class="input"><select id="birth_month" name="birth_month">
+            <option value="">${f.monthNone}</option>
+            ${[...Array(12).keys()].map((i) => html`<option value=${i + 1} ?selected=${m.birth_month === i + 1}>${monthName(i + 1, this.ctx.hass.language)}</option>`)}
+          </select></div></div>
+      </div>
       <div class="pair">
         <div class="field"><label class="label" for="height_cm">${f.height_cm}</label>
           <div class="input has-suffix"><input id="height_cm" name="height_cm" type="number" inputmode="decimal" step="0.5" min="50" max="250" required
@@ -109,16 +113,16 @@ export class MemberForm extends ModalDialog {
       </div>
       <div class="hint muted small">${f.referenceHint}</div>
       ${!this.choice && !this.memberId && latest && !latest.person && !latest.ignored && latest.weight_kg >= 2 && latest.weight_kg <= 300
-        ? html`<button type="button" class="btn text" @click=${() => {
+        ? html`<button type="button" class="btn text inline-action" @click=${() => {
           const input = this.form.querySelector<HTMLInputElement>('[name="reference_weight_kg"]');
           if (input) input.value = String(latest.weight_kg);
         }}>${t.useLatestWeight(fmt("weight", latest.weight_kg))}</button>` : nothing}
       ${this.links(m)}
-      ${suggest ? html`<p class="hint">${t.suggestIdentity(this.ctx.when(latest.measured_at), fmt("weight", latest.weight_kg), this.ctx.xiaomiName(identity, latest.person_name || ""))}
-        <button class="btn text" type="button" @click=${() => {
+      ${suggest ? html`<div class="suggestion"><span>${t.suggestIdentity(this.ctx.when(latest.measured_at), fmt("weight", latest.weight_kg), this.ctx.xiaomiName(identity, latest.person_name || ""))}</span>
+        <button class="btn text inline-action" type="button" @click=${() => {
           const field = this.form.querySelector<HTMLSelectElement>('[name="xiaomi_mi_fitness"]');
           if (field) field.value = identity;
-        }}>${t.useIdentity}</button></p>` : nothing}
+        }}>${t.useIdentity}</button></div>` : nothing}
       ${this.error ? html`<div class="form-error" role="alert">${this.error}</div>` : nothing}
       <div class="dlg-actions">
         ${this.memberId ? html`<button type="button" class="btn danger" @click=${() => this.ctx.actions.openConfirm(this.memberId)}>${t.remove}</button>` : nothing}

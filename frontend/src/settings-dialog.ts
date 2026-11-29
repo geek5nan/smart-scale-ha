@@ -2,6 +2,7 @@ import {css, html, nothing} from "lit";
 import {customElement, property, state} from "lit/decorators.js";
 import {ModalDialog} from "./widgets";
 import {shared} from "./styles";
+import {icon} from "./format";
 import {SourceSettings} from "./source-settings";
 import "./source-settings";
 
@@ -11,12 +12,18 @@ type Tab = typeof tabs[number];
 @customElement("ss-settings-dialog")
 export class SettingsDialog extends ModalDialog {
   static override styles = [shared, css`
-    .tabs {display:flex; border-bottom:1px solid var(--line)}
-    [role=tab] {flex:1; padding:12px 4px; color:var(--muted); border-bottom:2px solid transparent}
+    .tabs {display:flex; align-self:stretch; border-bottom:1px solid var(--line)}
+    [role=tab] {flex:1; padding:12px 8px; color:var(--muted); border-bottom:2px solid transparent; white-space:nowrap}
+    /* One frame for every tab, sized for the tallest, so switching tabs never moves the dialog. */
+    .panels {min-height:400px; display:grid; align-content:start}
+    @media (max-width:600px) {.panels {min-height:500px}}
     [role=tab][aria-selected=true] {color:var(--primary-color);border-color:currentColor}
     [role=tabpanel]:not([hidden]) {display:grid;gap:12px}
     a {color:var(--primary-color);text-underline-offset:3px}
-    .row-link {padding:8px 0}
+    .row-link {display:flex; align-items:center; gap:12px; padding:10px 12px; margin:0 -12px; border-radius:14px;
+      color:var(--primary-text-color); text-decoration:none}
+    .row-link:hover {background:var(--tint)}
+    .row-link .icon {color:var(--muted)}
     .dialog-header {display:flex;align-items:center;justify-content:space-between}
   `];
   @property() accessor initialTab: Tab = "devices";
@@ -52,7 +59,9 @@ export class SettingsDialog extends ModalDialog {
       <div class="tabs" role="tablist" aria-label=${t.settings} @keydown=${this.navigate}>${tabs.map(id => html`
         <button role="tab" id=${"tab-"+id} aria-selected=${this.tab===id} aria-controls=${"panel-"+id}
           tabindex=${this.tab===id ? 0 : -1} @click=${() => this.select(id)}>${t.settingsTabs[id]}</button>`)}</div>
-      ${panel("devices",html`${(data.scales || []).map(s=>html`<a class="row-link" href=${"/config/devices/device/"+encodeURIComponent(s.id)}>${s.name}</a>`)}
+      <div class="panels">
+      ${panel("devices",html`${(data.scales || []).map(s=>html`<a class="row-link" href=${"/config/devices/device/"+encodeURIComponent(s.id)}>
+          <span style="flex:1">${s.name}</span>${icon("chevron")}</a>`)}
         <a class="btn tonal" href="/config/integrations/dashboard/add?domain=smart_scale">${t.addScale}</a>
         <a href="/config/integrations/integration/smart_scale">${t.integrationSettings}</a>`)}
       ${panel("data",entry ? this.dataOpened ? html`<ss-source-settings .ctx=${this.ctx} .entryId=${entry} .importOnce=${this.readOnce}></ss-source-settings>` : nothing :
@@ -67,6 +76,7 @@ export class SettingsDialog extends ModalDialog {
             this.renderRoot.querySelector<SourceSettings>("ss-source-settings")?.selectImport();
           }
         }}>${t.fromDirectory(t.providers[provider] || source.label)}</button>`)}`)}
+      </div>
     </div>`;
   }
 }

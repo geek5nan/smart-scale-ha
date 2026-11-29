@@ -45,6 +45,7 @@ export const shared = css`
   .btn.tonal:hover { background:var(--tint-strong); }
   .btn.text { color:var(--primary-color); padding:0 12px; }
   .btn.text:hover { background:var(--tint); }
+  .btn.inline-action { align-self:flex-start; justify-self:start; margin-left:-12px; }
   .btn.danger { color:var(--error-color, #db4437); padding:0 12px; }
   .btn.danger:hover { background:color-mix(in srgb, var(--error-color, #db4437) 10%, transparent); }
   header .btn.tonal { background:color-mix(in srgb, currentColor 16%, transparent); color:inherit; }
@@ -122,11 +123,13 @@ export const shared = css`
   .filter:hover { background:var(--tint); }
   .filter[aria-pressed=true] { background:var(--tint-strong); border-color:transparent; color:var(--primary-color); font-weight:500; }
   .rows { overflow:hidden; }
-  .row { display:grid; grid-template-columns:minmax(110px, 1fr) minmax(120px, 1.2fr) 72px 90px 80px minmax(90px, 1fr) 40px; align-items:center; gap:12px;
+  /* The owner track shrinks (min 0) so a long name never pushes the readings or the details action out of the row. */
+  .row { display:grid; grid-template-columns:minmax(104px, max-content) minmax(0, 1fr) max-content 84px 64px minmax(0, max-content) 40px; align-items:center; gap:12px;
     padding:10px 16px; border-top:1px solid var(--line); font-size:14px; }
   .row:first-child { border-top:0; }
+  .row .c-owner { display:flex; align-items:center; gap:4px; min-width:0; }
   .row .owner { justify-self:start; display:inline-flex; align-items:center; gap:8px; height:32px; padding:0 10px 0 4px; margin-left:-4px; border-radius:16px;
-    transition:background .15s; max-width:100%; }
+    transition:background .15s; max-width:100%; min-width:0; }
   .row .owner:hover { background:var(--tint); }
   .row .owner span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .row .right { text-align:right; }
@@ -237,7 +240,7 @@ export const shared = css`
   @media (max-width:600px) {
     main { gap:22px; }
     .hero .value { font-size:30px; }
-    .row { grid-template-columns:1fr auto 40px; grid-template-areas:"owner weight more" "when fat more" "source note more"; row-gap:2px; }
+    .row { grid-template-columns:minmax(0, 1fr) auto 40px; grid-template-areas:"owner weight more" "when fat more" "source note more"; row-gap:2px; }
     .row .c-more { grid-area:more; }
     .row .c-source { grid-area:source; }
     .row .c-owner { grid-area:owner; } .row .c-when { grid-area:when; font-size:12px; color:var(--muted); }

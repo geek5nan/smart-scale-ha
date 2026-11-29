@@ -150,7 +150,7 @@ export function report(ctx: Ctx, r: Weighing, details: Details) {
   return html`<div class="report">
     <div class="rcard summary">
       ${v.score != null ? html`<div class="big num">${Number(v.score).toFixed(0)}${R.points ? html`<small>${R.points}</small>` : nothing}</div>` : nothing}
-      <div class="text"><div class="muted small">${v.score != null ? `${R.score} · ` : ""}${who}</div>
+      <div class="text"><div class="muted small">${[v.score != null ? R.score : "", who].filter(Boolean).join(" · ")}</div>
         <div>${flagged.length ? R.attention(flagged.join(zh ? "、" : ", ")) : R.allGood}</div>
         ${prof.male == null ? html`<div class="muted small">${R.needProfile}</div>` : nothing}</div>
     </div>

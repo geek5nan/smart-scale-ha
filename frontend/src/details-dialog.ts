@@ -1,6 +1,6 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { PARAMS, fmt } from "./format";
+import { PARAMS, fmt, icon } from "./format";
 import { report } from "./report";
 import { shared } from "./styles";
 import type { Details, Weighing } from "./types";
@@ -13,7 +13,10 @@ const FIGURES = ["weight", "bmi", "body_fat", "fat_mass", "lean_mass", "body_wat
 /** One weighing: a visual report when there is body composition, and every value the scale reported. */
 @customElement("ss-details-dialog")
 export class DetailsDialog extends ModalDialog {
-  static override styles = [shared, css`:host { display:contents; }`];
+  static override styles = [shared, css`:host { display:contents; }
+    .dialog-head { display:flex; align-items:flex-start; gap:8px; }
+    .dialog-head > div { flex:1; min-width:0; }
+    .dialog-head .iconbtn { margin:-6px -10px 0 0; }`];
 
   @property() accessor weighingId = "";
   @state() accessor details: Details | null = null;
@@ -69,7 +72,9 @@ export class DetailsDialog extends ModalDialog {
     const ctx = this.ctx, t = ctx.t, r = ctx.data.measurements.find((m) => m.id === this.weighingId);
     if (!r) return nothing;
     const who = ctx.owner(r) ? ctx.people()[r.person as string] : r.pending ? t.unassigned : `${ctx.xiaomiName(r.ms3001_identity, r.person_name || "")} · ${t.unlinked}`;
-    const head = html`<div><h3 id="dialog-title">${t.details}</h3><p class="small">${ctx.when(r.measured_at)} · ${ctx.sourceLabel(r)} · ${who}</p></div>`;
+    const head = html`<div class="dialog-head"><div><h3 id="dialog-title">${t.details}</h3>
+        <p class="small">${[ctx.when(r.measured_at), ctx.sourceLabel(r), who].filter(Boolean).join(" · ")}</p></div>
+      <button class="iconbtn" aria-label=${t.close} title=${t.close} @click=${() => this.close()}>${icon("close")}</button></div>`;
     const close = html`<div class="dlg-actions"><button class="btn text" @click=${() => this.close()}>${t.close}</button></div>`;
     if (!this.details) return html`<div class="dlg">${head}<div class="skeleton" style="height:160px"></div>${close}</div>`;
     const d = this.details, figures = FIGURES.filter((k) => r.metrics[k] != null);
