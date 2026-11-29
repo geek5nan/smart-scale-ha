@@ -10,6 +10,13 @@ Manage scales, data sources and household members from the Home Assistant sideba
 
 Administrators SHALL be able to open one settings dialog from the household panel with tabs for devices, data sources and household members. Switching tabs SHALL preserve unsaved source choices. Opening settings or changing tabs SHALL NOT submit settings or start a cloud login.
 
+#### Scenario: Inspecting data sources
+
+- **WHEN** an administrator opens Data sources
+- **THEN** the panel shows the current source status without starting a configuration flow.
+- **WHEN** the administrator chooses to change data sources
+- **THEN** the editor opens in the panel, and returning without saving discards its draft.
+
 #### Scenario: Local-only household
 
 - **WHEN** an administrator opens settings without a Xiaomi scale
@@ -17,7 +24,7 @@ Administrators SHALL be able to open one settings dialog from the household pane
 
 ### Requirement: Continue a one-time member import
 
-After a successful one-time directory read, the active data tab SHALL open the available member picker. The administrator SHALL explicitly select the person to add or link.
+After a successful one-time directory read, the active member import step SHALL open the available member picker. The administrator SHALL explicitly select the person to add or link.
 
 #### Scenario: Reload delays the directory action
 
@@ -138,3 +145,53 @@ History SHALL label its columns, keep a weighing's status visible when the owner
 
 - **WHEN** history is shown 390 px wide for a recognised but unlinked weighing
 - **THEN** the "not linked" badge stays visible and body fat carries its label.
+
+### Requirement: Search supported scales
+
+The device tab SHALL offer a searchable model picker and open the selected model's existing HA setup flow.
+
+#### Scenario: Unsupported model
+
+- **WHEN** the search matches no model
+- **THEN** the panel links to the project's new-scale request form on GitHub.
+
+### Requirement: Manage Mi Fitness members
+
+With Mi Fitness sync available, administrators SHALL be able to list, create, rename and explicitly confirm deletion of virtual cloud members. Local member creation SHALL offer an editable reference weight from the selected cloud identity's latest verified weighing.
+
+#### Scenario: No verified weighing
+
+- **WHEN** the member has no report or the report belongs to another identity
+- **THEN** the reference weight remains unchanged.
+
+### Requirement: Provider account controls
+
+A source MAY advertise cloud account controls for its configuration entry. The panel SHALL discover these controls from the source descriptor, show only masked account status and renewal capability, and route account actions to the selected entry. The provider owns credential handling and its sign-in flow.
+
+#### Scenario: Multiple devices use the same provider
+
+- **WHEN** an administrator confirms sign-out for one device
+- **THEN** its saved session is removed and its cloud operations stop. The other device's session and operations remain available. Local history and Bluetooth bindings are preserved.
+
+#### Scenario: A local-only source
+
+- **WHEN** a source advertises no cloud account capabilities
+- **THEN** it has no account controls in the panel.
+
+### Requirement: Import selected members from a provider directory
+
+Administrators SHALL be able to open the provider directory from Add member, select multiple identities and review editable profile defaults before creating local members. Required fields missing from the directory must be supplied. The import preserves existing provider links and creates each selected, previously unlinked identity once.
+
+#### Scenario: Retry after successful import
+
+- **WHEN** the same identities are imported again
+- **THEN** existing household members are skipped without overwriting their profiles.
+
+### Requirement: Manage a physical scale from the device list
+
+The panel SHALL allow an administrator to rename a scale or confirm its removal after seeing the effect on its history. A shared configuration entry must retain its other devices.
+
+#### Scenario: Remove one AFU scale
+
+- **WHEN** one of two AFU scales is removed
+- **THEN** the remaining scale continues collecting and the household retains earlier weighings.

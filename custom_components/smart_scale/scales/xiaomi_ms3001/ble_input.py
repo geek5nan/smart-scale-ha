@@ -6,10 +6,11 @@ from bleak import BleakClient
 from bleak_retry_connector import establish_connection
 from homeassistant.components import bluetooth
 from homeassistant.core import SupportsResponse, callback
-from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt
 
+from ...core.entry_actions import register
+from .instance import suffix
 from .ble_protocol.session import Reader
 from .ble_members import MemberQuery
 from .history import DOMAIN as HISTORY
@@ -127,13 +128,12 @@ def setup(hass, entry, binding, ingest):
     mac = bytes.fromhex(binding[3].replace(":", "").replace("-", ""))[::-1]
     task = None
     members = MemberQuery(binding[0])
-    domain, service = entry.domain, "read_scale_members"
-    async_register_admin_service(hass, domain, service, members.read, supports_response=SupportsResponse.ONLY)
-    entry.async_on_unload(lambda: hass.services.async_remove(domain, service))
+    scope = suffix(entry)
+    register(hass, entry, "read_scale_members", members.read, admin=True, supports_response=SupportsResponse.ONLY)
 
     def update_status(**fields):
-        hass.data[HISTORY].setdefault("bluetooth_status", {}).update(fields)
-        async_dispatcher_send(hass, STATUS_SIGNAL)
+        hass.data[HISTORY + scope].setdefault("bluetooth_status", {}).update(fields)
+        async_dispatcher_send(hass, STATUS_SIGNAL + scope)
 
     async def run(device):
         received = 0

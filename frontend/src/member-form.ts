@@ -15,6 +15,25 @@ export class MemberForm extends ModalDialog {
   @property() accessor weighingId = "";
   @property({ attribute: false }) accessor choice: IdentityChoice | undefined = undefined;
   @state() accessor error = "";
+  @state() private accessor readingWeight = false;
+  private async useCloudWeight() {
+
+    const picker=this.form.querySelector<HTMLSelectElement>('[name="xiaomi_mi_fitness"]');
+    const input=this.form.querySelector<HTMLInputElement>('[name="reference_weight_kg"]');
+    if(!picker || !input) return;
+    const identity=picker.value, previous=input.value;
+    if(!identity) {this.error=this.ctx.t.chooseWeightIdentity;return;}
+    const source=this.ctx.sourcesFor("xiaomi_mi_fitness").find(s=>s.cloud?.enabled && s.directory_action && identity in (s.link_choices || {}));
+    if(!source?.directory_action) {this.error=this.ctx.t.noCloudWeight;return;}
+    this.readingWeight=true;this.error="";
+    try {
+      const result=await this.ctx.actions.call<{weight_kg:number|null}>(source.directory_action,{weight_for:identity,entry_id:source.config_entry_id},true);
+      if(!this.isConnected || picker.value!==identity || input.value!==previous) return;
+      if(result.weight_kg!=null) input.value=String(result.weight_kg);
+      else this.error=this.ctx.t.noCloudWeight;
+    } catch(e){this.error=(e as Error).message || this.ctx.t.settingsFallback;}
+    finally{this.readingWeight=false;}
+  }
   @state() accessor saving = false;
   @query("form") accessor form!: HTMLFormElement;
 
@@ -84,12 +103,20 @@ export class MemberForm extends ModalDialog {
     const latest = this.weighingId ? this.ctx.data.measurements.find(r => r.id === this.weighingId) : this.ctx.data.measurements.at(-1);
     const identity = latest?.ms3001_identity;
     const suggest = !this.choice && !this.memberId && latest && identity && !latest.ignored && !latest.person &&
-      identity in (this.ctx.data.sources?.ms3001?.link_choices || {}) &&
+      this.ctx.sourcesFor("xiaomi_mi_fitness").some(s=>identity in (s.link_choices || {})) &&
       !Object.values(this.ctx.data.members).some(person => person.identity_links?.xiaomi_mi_fitness === identity);
     const sex = (value: string, label: string) => html`<input type="radio" name="sex" id=${`sex-${value}`} value=${value}
         required ?checked=${m.male !== undefined && (value === "male") === m.male}><label for=${`sex-${value}`}>${label}</label>`;
     return html`<form class="dlg" novalidate @submit=${(ev: Event) => this.submit(ev)}>
       <h3 id="dialog-title">${this.memberId ? t.edit : t.add}</h3>
+      ${this.choice && this.weighingId ? html`<p class="muted small">${t.linkScope(this.ctx.unlinkedGroups.get(this.choice.identity)?.count ?? 1)}</p>` : nothing}
+      ${!this.memberId && !this.choice ? Object.values(this.ctx.data.sources).filter(s=>s.identity_provider && s.config_entry_id).map(s=>{
+        const provider=s.identity_provider!, platform=t.providers[provider] || s.label || provider;
+        const device=this.ctx.sourcesFor(provider).length>1 ? this.ctx.data.scales?.find(d=>d.entry_id===s.config_entry_id)?.name : "";
+        return html`<button class="btn tonal" type="button" @click=${()=> s.directory_action
+          ? this.ctx.actions.openDirectory(provider,s.directory_action,s.config_entry_id)
+          : this.ctx.actions.readDirectory(s.config_entry_id!)}>${t.fromDirectory(platform)}${device ? " · "+device : ""}</button>`;
+      }) : nothing}
       <div class="field"><label class="label" for="name">${f.name}</label>
         <div class="input"><input id="name" name="name" required maxlength="40" autocomplete="off" .value=${m.name || ""} ?autofocus=${!this.memberId}></div></div>
       <div class="field"><span class="label">${f.sex}</span><div class="radio" role="radiogroup" aria-label=${f.sex}>${sex("male", f.male)}${sex("female", f.female)}</div></div>
@@ -118,6 +145,8 @@ export class MemberForm extends ModalDialog {
           if (input) input.value = String(latest.weight_kg);
         }}>${t.useLatestWeight(fmt("weight", latest.weight_kg))}</button>` : nothing}
       ${this.links(m)}
+      ${!this.memberId && this.ctx.sourcesFor("xiaomi_mi_fitness").some(s=>s.cloud?.enabled && s.directory_action) ? html`
+        <button type="button" class="btn text" ?disabled=${this.readingWeight} @click=${this.useCloudWeight}>${t.useCloudWeight}</button>` : nothing}
       ${suggest ? html`<div class="suggestion"><span>${t.suggestIdentity(this.ctx.when(latest.measured_at), fmt("weight", latest.weight_kg), this.ctx.xiaomiName(identity, latest.person_name || ""))}</span>
         <button class="btn text inline-action" type="button" @click=${() => {
           const field = this.form.querySelector<HTMLSelectElement>('[name="xiaomi_mi_fitness"]');

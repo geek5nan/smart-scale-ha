@@ -29,7 +29,8 @@
         "description": "[Open the Body scale panel](/smart-scale) and choose Settings to manage weighing data and member import.\n\nTo add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
           "sources": "Weighing data and member import",
-          "update_binding": "Update this scale’s Bluetooth key"
+          "update_binding": "Update this scale’s Bluetooth key",
+          "cloud_login": "Sign in to Mi Fitness and enable cloud sync"
         }
       },
       "afu_confirm": {
@@ -77,15 +78,15 @@
         "title": "Weighing data and member import",
         "description": "Choose how Home Assistant receives weighings from this scale. Enable Bluetooth, Mi Fitness sync, or both.",
         "data": {
-          "ble_enabled": "Read over Bluetooth",
-          "cloud_enabled": "Sync with Mi Fitness",
-          "upload_to_mi_fitness": "Upload to Mi Fitness",
+          "ble_enabled": "Receive weighings over Bluetooth",
+          "cloud_enabled": "Import missing weighings from Mi Fitness",
+          "upload_to_mi_fitness": "Save new body composition reports to Mi Fitness",
           "read_directory_once": "Read Mi Fitness members once"
         },
         "data_description": {
-          "ble_enabled": "Home Assistant reads weight and impedance a few seconds after you step on, without the cloud. Needs a Bluetooth adapter or ESPHome Bluetooth proxy near the scale.",
-          "cloud_enabled": "Every 30 minutes, fetch weighings Bluetooth missed (the scale uploads them over Wi-Fi). When you assign a weighing in Home Assistant, it is also synced to Mi Fitness where possible. Keeps a Xiaomi sign-in.",
-          "upload_to_mi_fitness": "Upload weighings only Home Assistant received, so the phone app stays complete. Applies from now on, not to earlier weighings. Needs Mi Fitness sync.",
+          "ble_enabled": "HA receives readings through a nearby Bluetooth adapter or proxy while you weigh. Your phone app can stay closed.",
+          "cloud_enabled": "HA keeps your Xiaomi sign-in and checks every 30 minutes for weighings in Mi Fitness that are missing from HA. A manual claim in HA can also update ownership in Mi Fitness.",
+          "upload_to_mi_fitness": "For new Bluetooth reports with a recognised member and measured impedance, HA saves a copy to that member in Mi Fitness if it is missing. Enable “Import missing weighings from Mi Fitness” first so HA can check which records are already there.",
           "read_directory_once": "Keep names, identities and available birth month/year, sex and height in HA for optional linking. Works with Bluetooth only."
         }
       },
@@ -131,7 +132,7 @@
       "different_device": "This entry is linked to another device ID.",
       "qr_expired": "The code expired or the scan was cancelled; get a new one",
       "expired_pass": "The Xiaomi sign-in is no longer valid; sign in again",
-      "no_source": "Pick at least one: Bluetooth or Mi Fitness sync.",
+      "no_source": "Choose at least one way for HA to receive weighings.",
       "afu_not_found": "No AFU scale found. Make sure someone is standing on it with the display lit and a Home Assistant Bluetooth proxy is nearby, then submit again.",
       "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
     },
@@ -253,11 +254,23 @@
   "services": {
     "read_scale_members": {
       "name": "Read members on the scale",
-      "description": "Wait for the Xiaomi 8-electrode scale to wake, read the endings of its member IDs over Bluetooth and mark the owner. The scale returns the IDs one by one, so no IDs does not prove an empty list."
+      "description": "Wait for the Xiaomi 8-electrode scale to wake, read the endings of its member IDs over Bluetooth and mark the owner. The scale returns the IDs one by one, so no IDs does not prove an empty list.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "sync_mi_fitness": {
       "name": "Fill in weighings from Mi Fitness",
-      "description": "Read this Xiaomi 8-electrode scale's recent records and the unclaimed items of the last week from Mi Fitness into Home Assistant. Weighings already received over Bluetooth are matched by impedance and weight. Runs every 30 minutes while Mi Fitness sync is on."
+      "description": "Read this Xiaomi 8-electrode scale's recent records and the unclaimed items of the last week from Mi Fitness into Home Assistant. Weighings already received over Bluetooth are matched by impedance and weight. Runs every 30 minutes while Mi Fitness sync is on.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "upload_weighing": {
       "name": "Upload a weighing to Mi Fitness",
@@ -268,12 +281,22 @@
         },
         "person_id": {
           "name": "Mi Fitness member ID"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
     "list_claims": {
       "name": "List Xiaomi unclaimed items",
-      "description": "Read this scale's unclaimed items in the cloud and the household members they can go to."
+      "description": "Read this scale's unclaimed items in the cloud and the household members they can go to.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "claim_member": {
       "name": "Claim for a member",
@@ -290,12 +313,22 @@
         },
         "weight": {
           "name": "Unclaimed weight (kg)"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
     "list_virtual_members": {
       "name": "List Xiaomi virtual members",
-      "description": "Read the cloud virtual members that can be managed."
+      "description": "Read the cloud virtual members that can be managed.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "add_virtual_member": {
       "name": "Add a Xiaomi virtual member",
@@ -315,6 +348,10 @@
         },
         "target_kg": {
           "name": "Target weight (kg)"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
@@ -330,6 +367,10 @@
         },
         "name": {
           "name": "New name"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
@@ -342,6 +383,10 @@
         },
         "expected_name": {
           "name": "Current name"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
@@ -457,11 +502,78 @@
     },
     "list_xiaomi_household_identities": {
       "name": "List linkable Mi Fitness members",
-      "description": "Read the account owner and virtual members available for household linking."
+      "description": "Read the account owner and virtual members available for household linking.",
+      "fields": {
+        "weight_for": {
+          "name": "Identity for latest weight"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "link_member_identity": {
       "name": "Link a member identity",
       "description": "Link a platform identity to an existing household member."
+    },
+    "read_bluetooth_binding": {
+      "name": "View Bluetooth binding",
+      "description": "Check binding status. An administrator can explicitly request the credential.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale entry"
+        },
+        "reveal": {
+          "name": "Include credential"
+        }
+      }
+    },
+    "mi_fitness_account_status": {
+      "name": "Read saved sign-in status for this scale",
+      "description": "Read saved sign-in status for this scale.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
+    },
+    "mi_fitness_sign_out": {
+      "name": "Sign out of Mi Fitness for this scale",
+      "description": "Sign out of Mi Fitness for this scale.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
+    },
+    "import_members": {
+      "name": "Import members",
+      "description": "Create household members using their cloud identities.",
+      "fields": {
+        "provider": {
+          "name": "Cloud provider",
+          "description": "Cloud provider"
+        },
+        "members": {
+          "name": "Member profiles",
+          "description": "Member profiles"
+        }
+      }
+    },
+    "dismiss_identity": {
+      "name": "Manage identity reminder",
+      "description": "Dismiss or restore the review reminder for an unlinked Mi Fitness identity.",
+      "fields": {
+        "identity": {
+          "name": "Mi Fitness identity"
+        },
+        "dismissed": {
+          "name": "Dismiss reminder"
+        }
+      }
     }
   },
   "device_automation": {

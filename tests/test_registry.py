@@ -1,6 +1,7 @@
 """Every brand in the registry is complete: its steps exist and every string it needs is translated."""
 import importlib.util
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -41,6 +42,19 @@ class RegistryTest(unittest.TestCase):
         for path in files[1:]:
             with self.subTest(language=path.stem):
                 self.assertEqual(keys(json.loads(path.read_text("utf-8"))), first)
+
+    def test_panel_reads_only_texts_that_exist(self):
+        """Every `t.<name>` the panel reads exists in each catalog: a removed key only fails at runtime."""
+        used = set()
+        for source in (ROOT.parent.parent / "frontend" / "src").glob("*.ts"):
+            used |= set(re.findall(r"\bt\.([A-Za-z_]\w*)", source.read_text("utf-8")))
+        for path in sorted((ROOT / "frontend" / "i18n").glob("*.json")):
+            panel = json.loads(path.read_text("utf-8"))["panel"]
+            # loadTexts adds these from other sections; `t` also names sub-objects such as the details texts.
+            known = set(panel) | {"params", "sources", "identityOwner", "identityMember"}
+            known |= {k for v in panel.values() if isinstance(v, dict) for k in v}
+            with self.subTest(language=path.stem):
+                self.assertEqual(sorted(used - known), [])
 
     def test_panel_text_has_no_broken_values(self):
         """Catalog values are text or "{0}" templates; a value computed once at extraction leaves traces like these."""

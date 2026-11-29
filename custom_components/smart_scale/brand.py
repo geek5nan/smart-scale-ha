@@ -27,6 +27,8 @@ class Brand:
     remove_device: Callable | None = None
     # async (hass, entry) when the user deletes the entry: dispose of what only it used
     remove_entry: Callable[..., Awaitable[None]] | None = None
+    # Maps physical device identifiers to the HA removal target the panel may offer.
+    panel_removal: Callable | None = None
     # Names of its weighing sources; each needs a label under "backend.sources" in frontend/i18n/*.json.
     # A stored weighing's source is the part of its "scale" before the colon ("afu" for "afu:<address>").
     sources: tuple[str, ...] = ()

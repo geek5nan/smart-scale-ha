@@ -112,6 +112,7 @@ def _brand():
     from .flow import AfuFlow
     return Brand(model=MODEL_AFU, setup=async_setup_entry, flow=AfuFlow, add_step="afu_search",
                  remove_device=_remove_device, platforms={"sensor": _add_sensors, "binary_sensor": _add_binary_sensors},
+                 panel_removal=lambda entry, keys: "device" if keys.intersection(entry.data.get("addresses", [])) else None,
                  sources=("afu",))
 
 

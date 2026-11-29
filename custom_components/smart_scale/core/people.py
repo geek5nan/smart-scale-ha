@@ -115,6 +115,27 @@ class People:
         await self._save()
         return member_id
 
+    async def async_import(self, provider, profiles):
+        """Create each unlinked external identity once, in one household save."""
+        linked = self.linked(provider)
+        additions = {}
+        for identity, name, profile in profiles:
+            if identity in linked:
+                continue
+            pid = uuid.uuid4().hex[:12]
+            linked[identity] = pid
+            additions[pid] = {**profile, "name": name, "identity_links": {provider: identity}}
+        if additions:
+            self.members.update(additions)
+            try:
+                await self._save()
+            except Exception:
+                for pid, member in additions.items():
+                    if self.members.get(pid) is member:
+                        del self.members[pid]
+                raise
+        return len(additions)
+
     async def async_update(self, member_id: str, name: str, data: dict):
         self.members[member_id] = {**data, "name": name}
         await self._save()

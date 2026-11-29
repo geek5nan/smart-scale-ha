@@ -1,10 +1,10 @@
 """Xiaomi MS3001: local history, optional Bluetooth direct read and Mi Fitness actions."""
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
+from .instance import suffix
 from ...const import DOMAIN, MS3001_DEVICE
 from .config import CLOUD_ENABLED, settings
 from . import history, reconcile
-
 
 
 async def async_setup_entry(hass, entry):
@@ -14,7 +14,7 @@ async def async_setup_entry(hass, entry):
         raise ConfigEntryNotReady("Get the Bluetooth key again under Reconfigure on the Xiaomi entry")
 
     def clear_history():
-        hass.data.pop(history.DOMAIN, None)
+        hass.data.pop(history.DOMAIN + suffix(entry), None)
 
     entry.async_on_unload(clear_history)
     binding = None
@@ -30,6 +30,18 @@ async def async_setup_entry(hass, entry):
     ingest = await history.setup(hass, entry, owner_uid=binding[0] if binding else None)
     from .directory import register_directory
     register_directory(hass, entry)
+    from .binding import register_binding_action
+    register_binding_action(hass, entry)
+    from ...vendors.xiaomi.account_settings import register_account
+
+    async def signed_out():
+        for flow in list(entry.async_get_active_flows(hass, {"reauth", "reconfigure"})):
+            hass.config_entries.flow.async_abort(flow["flow_id"])
+        hass.config_entries.async_update_entry(entry, data={**entry.data, CLOUD_ENABLED: False,
+            "upload_to_mi_fitness": False, "upload_since": None})
+        await hass.config_entries.async_reload(entry.entry_id)
+
+    register_account(hass, entry, suffix(entry), signed_out)
     register_household_source(hass, entry)
     if binding:
         ble_input.setup(hass, entry, binding, ingest)
@@ -39,7 +51,7 @@ async def async_setup_entry(hass, entry):
         except ConfigEntryAuthFailed:
             entry.async_start_reauth(hass)
         else:
-            entry.async_on_unload(lambda: reconcile.unload(hass))
+            entry.async_on_unload(lambda: reconcile.unload(hass, suffix(entry)))
 
 
 def register_household_source(hass, entry):
@@ -53,16 +65,18 @@ def register_household_source(hass, entry):
     def changed():
         async_dispatcher_send(hass, timeline.SIGNAL)
 
-    entry.async_on_unload(timeline.register(hass, ms3001_household.SOURCE, ms3001_household.provider(hass),
-                                            assign=ms3001_household.claim, info=lambda: ms3001_household.info(hass, entry.entry_id),
-                                            details=lambda weighing_id: ms3001_household.details(hass, weighing_id)))
-    entry.async_on_unload(async_dispatcher_connect(hass, history.DOMAIN, changed))
+    scope = suffix(entry)
+    from functools import partial
+    entry.async_on_unload(timeline.register(hass, ms3001_household.SOURCE + scope, ms3001_household.provider(hass, scope),
+                                            assign=partial(ms3001_household.claim, scope=scope, entry_id=entry.entry_id), info=lambda: ms3001_household.info(hass, entry.entry_id),
+                                            details=lambda weighing_id: ms3001_household.details(hass, weighing_id, scope)))
+    entry.async_on_unload(async_dispatcher_connect(hass, history.DOMAIN + scope, changed))
     entry.async_on_unload(changed)
 
 
 def device_info(entry):
     from homeassistant.helpers.device_registry import DeviceInfo
-    return DeviceInfo(identifiers={(DOMAIN, MS3001_DEVICE)}, translation_key="ms3001",
+    return DeviceInfo(identifiers={(DOMAIN, MS3001_DEVICE + suffix(entry))}, name=entry.title if suffix(entry) else None, translation_key="ms3001",
                       manufacturer="Xiaomi", model="XMTZC01YM")
 
 
@@ -72,7 +86,7 @@ def add_entities(hass, entry, async_add_entities):
 
 
 def _remove_device(hass, entry, keys):
-    return MS3001_DEVICE not in keys  # the scale itself stays while the entry exists
+    return MS3001_DEVICE + suffix(entry) not in keys  # the scale itself stays while the entry exists
 
 
 def _add_binary_sensors(hass, entry, async_add_entities):
@@ -81,9 +95,9 @@ def _add_binary_sensors(hass, entry, async_add_entities):
 
 
 async def _remove_entry(hass, entry):
-    """The Xiaomi entry is the only user of the Mi Fitness sign-in."""
+    """Remove the Mi Fitness sign-in belonging to this scale."""
     from ...vendors.xiaomi.session import async_clear_session
-    await async_clear_session(hass)
+    await async_clear_session(hass, suffix(entry))
 
 
 def _brand():
@@ -93,6 +107,7 @@ def _brand():
     return Brand(model=MODEL_XIAOMI, setup=async_setup_entry, flow=Ms3001Flow, add_step="ms3001",
                  reconfigure_step="ms3001_reconfigure", remove_device=_remove_device, remove_entry=_remove_entry,
                  platforms={"sensor": add_entities, "binary_sensor": _add_binary_sensors},
+                 panel_removal=lambda entry, keys: "entry" if MS3001_DEVICE + suffix(entry) in keys else None,
                  sources=("ms3001",))
 
 

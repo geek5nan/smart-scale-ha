@@ -16,7 +16,7 @@ The Xiaomi scale encrypts its Bluetooth data, so HA needs the scale's Bluetooth 
 
 If you already have the key, choose “Enter the key yourself” in step 2. With only Bluetooth on, the sign-in is used just to get the key and is not kept.
 
-One Xiaomi scale per HA is supported for now.
+Add each scale separately. Under Settings → Accounts you can check the saved sign-in or sign out for a particular scale.
 
 ## Linking household members
 

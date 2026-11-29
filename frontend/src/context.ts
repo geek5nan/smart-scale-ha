@@ -6,7 +6,8 @@ export interface Actions {
   load(retries?: number): Promise<void>;
   assign(id: string, personId: string | null): Promise<void>;
   ignore(id: string, ignored: boolean): Promise<void>;
-  openDirectory(provider:string, action:string): void;
+  readDirectory(entryId:string): void;
+  openDirectory(provider:string, action:string, entryId?:string): void;
   openDetails(id: string): void;
   openPicker(id: string): void;
   openForm(memberId: string | null, weighingId?: string, choice?: IdentityChoice): void;
@@ -38,11 +39,15 @@ export class Ctx {
     for (const source of Object.values(this.data.sources)) {
       if (!source.identity_provider) continue;
       const previous = providers.get(source.identity_provider);
-      providers.set(source.identity_provider, { ...previous, ...source,
-        directory_action: source.directory_action || previous?.directory_action,
+      const directory = source.directory_action || !previous?.directory_action ? source : previous;
+      providers.set(source.identity_provider, { ...directory,
         link_choices: { ...previous?.link_choices, ...source.link_choices } });
     }
     return providers;
+  }
+
+  sourcesFor(provider: string) {
+    return Object.values(this.data.sources).filter(s => s.identity_provider === provider);
   }
 
   people(): Record<string, string> { return this.data.people || {}; }
@@ -54,9 +59,22 @@ export class Ctx {
   /** The household member a weighing belongs to, if that member still exists. */
   owner(r: Weighing): string | null { return r.person && this.people()[r.person] ? r.person : null; }
 
+  get pendingWeighings() { return this.data.measurements.filter(r => r.pending && !r.ignored).reverse(); }
+
+  get unlinkedGroups() {
+    const groups = new Map<string, { latest: Weighing; count: number }>();
+    if (!this.admin) return groups;
+    const dismissed = new Set(this.data.dismissed_identities);
+    for (const r of this.data.measurements) {
+      if (r.ms3001_identity && dismissed.has(r.ms3001_identity)) continue;
+      if (r.pending || r.ignored || this.owner(r) || !r.ms3001_identity) continue;
+      groups.set(r.ms3001_identity, { latest: r, count: (groups.get(r.ms3001_identity)?.count ?? 0) + 1 });
+    }
+    return groups;
+  }
+
   xiaomiName(identity?: string | null, fallback = ""): string {
-    const source = this.data.sources?.ms3001;
-    if (!identity || !source?.unnamed_identities?.includes(identity)) return fallback;
+    if (!identity || !this.sourcesFor("xiaomi_mi_fitness").some(s=>s.unnamed_identities?.includes(identity))) return fallback;
     const [account, member] = identity.split(":");
     return member === "0" ? this.t.identityOwner(account.slice(-4)) : this.t.identityMember(member.slice(-4));
   }

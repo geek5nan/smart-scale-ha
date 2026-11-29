@@ -1,13 +1,25 @@
 # Names and descriptions are in strings.json and translations/ under "services".
-read_scale_members: {}
-sync_mi_fitness: {}
+read_bluetooth_binding:
+  fields:
+    entry_id: {required: true}
+    reveal: {selector: {boolean: {}}}
+read_scale_members:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
+sync_mi_fitness:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
 upload_weighing:
   fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
     measured_ms: {required: true}
     person_id: {required: true}
-list_claims: {}
+list_claims:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
 claim_member:
   fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
     measured_ms: {required: true}
     claim_id: {required: true}
     person_id: {required: true}
@@ -17,10 +29,16 @@ link_member_identity:
     member_id: {required: true}
     provider: {required: true}
     identity: {required: true}
-list_virtual_members: {}
-list_xiaomi_household_identities: {}
+list_virtual_members:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
+list_xiaomi_household_identities:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
+    weight_for: {selector: {text: {}}}
 add_virtual_member:
   fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
     name: {required: true}
     sex: {required: true}
     birthday: {required: true}
@@ -28,11 +46,13 @@ add_virtual_member:
     target_kg: {required: true}
 rename_virtual_member:
   fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
     person_id: {required: true}
     expected_name: {required: true}
     name: {required: true}
 remove_virtual_member:
   fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
     person_id: {required: true}
     expected_name: {required: true}
 list_measurements:
@@ -62,6 +82,16 @@ get_measurement:
       required: true
       selector:
         text: {}
+dismiss_identity:
+  fields:
+    identity:
+      required: true
+      selector:
+        text: {}
+    dismissed:
+      required: true
+      selector:
+        boolean: {}
 ignore_measurement:
   fields:
     measurement_id:
@@ -132,3 +162,16 @@ remove_member:
       required: true
       selector:
         text: {}
+
+mi_fitness_account_status:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
+
+mi_fitness_sign_out:
+  fields:
+    entry_id: {selector: {config_entry: {integration: smart_scale}}}
+
+import_members:
+  fields:
+    provider: {required: true}
+    members: {required: true, selector: {object: {}}}

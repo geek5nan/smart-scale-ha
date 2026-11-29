@@ -12,12 +12,17 @@ Mi Fitness's) and computes the composition for that member from the twelve
 impedances (see composition.py). With Mi Fitness enabled the weighing is also
 claimed there, so the app stays in step when it can.
 """
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.util import dt
 
+from ...core.entry_actions import available
+from .instance import suffix
 from ... import i18n
 from ...const import DOMAIN
 from ...errors import error
 from ...core import people as people_mod
+
+from .config import BLE_ENABLED, CLOUD_ENABLED, CLOUD_STATUS, UPLOAD, settings
 from .directory import ACTION as DIRECTORY_ACTION
 from . import composition
 from .ble_history import history_rows, positive_id
@@ -68,16 +73,16 @@ def metrics(row: dict, detail: dict) -> dict:
     return result
 
 
-def find(hass, key: str) -> tuple[str, dict] | tuple[None, None]:
+def find(hass, key: str, scope="") -> tuple[str, dict] | tuple[None, None]:
     """(canonical key, record) for a weighing key, including a key merged into another weighing."""
-    for canonical, record in rows(hass):
+    for canonical, record in rows(hass, scope):
         if canonical == key or key in record.get("detail", {}).get("Aliases", ()):
             return canonical, record
     return None, None
 
 
-def rows(hass) -> list[tuple[str, dict]]:
-    runtime = hass.data.get(HISTORY)
+def rows(hass, scope="") -> list[tuple[str, dict]]:
+    runtime = hass.data.get(HISTORY + scope)
     if not runtime:
         return []
     archive = runtime["archive"]
@@ -103,12 +108,12 @@ def label(hass, ident: str) -> str:
     return i18n.text(hass, "identity_owner", uid[-4:]) if account == "0" else i18n.text(hass, "identity_member", account[-4:])
 
 
-def directory(hass) -> tuple[dict[str, str], dict[str, str]]:
+def directory(hass, scope="") -> tuple[dict[str, str], dict[str, str]]:
     """From the Mi Fitness member list: ({Mi Fitness person id: identity}, {identity: name})."""
-    runtime = hass.data.get(HISTORY) or {}
+    runtime = hass.data.get(HISTORY + scope) or {}
     archive = runtime.get("archive", {})
     lists = dict(archive.get("ble_directories", {}))
-    current = hass.data.get("ms3001_reconcile", {}).get("directory")
+    current = hass.data.get("ms3001_reconcile" + scope, {}).get("directory")
     if current and runtime.get("owner_uid"):
         lists[str(runtime["owner_uid"])] = current
     persons, names = {}, {}
@@ -141,9 +146,9 @@ def record_identity(record: dict, persons: dict[str, str]) -> str | None:
 
 # ---- timeline source -----------------------------------------------------------------------
 
-def claimable(hass) -> bool:
+def claimable(hass, entry_id=None) -> bool:
     """Mi Fitness is enabled, so a weighing assigned here is claimed there too."""
-    return hass.services.has_service(DOMAIN, "claim_member")
+    return available(hass, "claim_member", entry_id)
 
 
 def _assignments(hass) -> dict[str, str]:
@@ -158,11 +163,11 @@ def _for_member(person: dict, row: dict, detail: dict):
                                   row["weight"], composition.impedances(detail))
 
 
-def _resolve(hass, people, key, record, persons, link, assigned):
+def _resolve(hass, people, key, record, persons, link, assigned, scope=""):
     """(member id, how): how is "scale" (its identity is linked), "ha" (assigned here) or None."""
     # An assignment made on a key since merged into this weighing still counts.
     for alias in (key, *record.get("detail", {}).get("Aliases", ())):
-        member = assigned.get(PREFIX + alias)
+        member = assigned.get((SOURCE + scope + ":") + alias)
         if member and people.get(member):
             return member, "ha"
     ident = record_identity(record, persons)
@@ -170,15 +175,15 @@ def _resolve(hass, people, key, record, persons, link, assigned):
     return (member, "scale") if member and people.get(member) else (None, None)
 
 
-def provider(hass):
+def provider(hass, scope=""):
     def weighings(people):
-        persons, names = directory(hass)
+        persons, names = directory(hass, scope)
         link, assigned = people.linked("xiaomi_mi_fitness"), _assignments(hass)
         result = []
-        for key, record in rows(hass):
+        for key, record in rows(hass, scope):
             row, detail = record["row"], record.get("detail", {})
             ident = record_identity(record, persons)
-            member, how = _resolve(hass, people, key, record, persons, link, assigned)
+            member, how = _resolve(hass, people, key, record, persons, link, assigned, scope)
             person = people.get(member)
             pending = member is None and ident is None
             if how == "ha":
@@ -188,7 +193,7 @@ def provider(hass):
             else:
                 values = metrics(row, detail)
             result.append({
-                "id": PREFIX + key, "source": SOURCE, "scale": SOURCE,
+                "id": (SOURCE + scope + ":") + key, "source": SOURCE + scope, "scale": SOURCE + scope,
                 "measured_at": row["time"], "weight_kg": row["weight"],
                 "person": member,
                 # A scale member no household member is linked to keeps its own name.
@@ -203,10 +208,10 @@ def provider(hass):
     return weighings
 
 
-def details(hass, weighing_id: str) -> dict:
+def details(hass, weighing_id: str, scope="") -> dict:
     """Every number for one weighing: the scale's report, or what was computed for the member HA chose."""
-    key = weighing_id.removeprefix(PREFIX)
-    key, record = find(hass, key)
+    key = weighing_id.removeprefix(SOURCE + scope + ":")
+    key, record = find(hass, key, scope)
     if record is None:
         return {}
     detail = record.get("detail", {})
@@ -236,44 +241,64 @@ def _snake(name: str) -> str:
     return "".join("_" + c.lower() if c.isupper() else c for c in name)
 
 
+def connection(hass, entry_id: str) -> dict:
+    """For the panel's settings: which sources are on, the Mi Fitness account in use, the last sync, and
+    whether Home Assistant is waiting for a new sign-in (a re-authentication flow is open)."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    config = settings(entry) if entry else {}
+    cloud = hass.data.get(CLOUD_STATUS + (suffix(entry) if entry else "")) or {}
+    reauth = bool(entry and any(entry.async_get_active_flows(hass, {SOURCE_REAUTH})))
+    return {"ble_enabled": bool(config.get(BLE_ENABLED)),
+            "cloud": {"enabled": bool(config.get(CLOUD_ENABLED)), "upload": bool(config.get(UPLOAD)),
+                      "account": cloud.get("account"), "last_sync": cloud.get("last_sync"),
+                      "directory_saved": bool(config.get("member_directory_snapshot")),
+                      "error": cloud.get("error"), "reauth": reauth}}
+
+
 def info(hass, entry_id: str) -> dict:
     """For the panel: the scale members to link to, and whether pending weighings are claimed in Mi Fitness."""
-    persons, names = directory(hass)
+    entry = hass.config_entries.async_get_entry(entry_id)
+    scope = suffix(entry) if entry else ""
+    persons, names = directory(hass, scope)
     choices = {ident: name or label(hass, ident) for ident, name in names.items()}
-    for _, record in rows(hass):
+    for _, record in rows(hass, scope):
         if (ident := record_identity(record, persons)) and ident not in choices:
             choices[ident] = label(hass, ident)
-    return {"label": "Xiaomi 8-electrode", "identity_provider": "xiaomi_mi_fitness",
+    from ...vendors.xiaomi.account_settings import ACCOUNT
+    return {"account_settings": ACCOUNT.describe(),
+            "label": entry.title if entry and scope else "Xiaomi 8-electrode", "identity_provider": "xiaomi_mi_fitness",
             "config_entry_id": entry_id,
-            "directory_action": DIRECTORY_ACTION if hass.services.has_service(DOMAIN, DIRECTORY_ACTION) else None, "link_choices": choices,
-            "unnamed_identities": [ident for ident in choices if not names.get(ident)], "claim": claimable(hass)}
+            "directory_action": DIRECTORY_ACTION if available(hass, DIRECTORY_ACTION, entry_id) else None, "link_choices": choices,
+            "unnamed_identities": [ident for ident in choices if not names.get(ident)], "claim": claimable(hass, entry_id),
+            **connection(hass, entry_id)}
 
 
-async def claim(hass, call, weighing_id: str, person_id, member: dict | None):
+async def claim(hass, call, weighing_id: str, person_id, member: dict | None, *, scope="", entry_id=None):
     """Give a weighing an owner. Home Assistant decides: the assignment is stored here at once and wins
     over the scale's or Mi Fitness's attribution, so a weighing Mi Fitness cannot place never gets stuck.
     With Mi Fitness enabled, a weighing nobody owns there yet is also given to the member there, in the
     background (see _sync_to_mi_fitness); failing that only leaves Mi Fitness behind."""
-    key = weighing_id.removeprefix(PREFIX)
-    key, record = find(hass, key)
+    key = weighing_id.removeprefix(SOURCE + scope + ":")
+    key, record = find(hass, key, scope)
     if record is None:
         raise error("weighing_not_found")
     store = hass.data[DOMAIN]["measurements"]
     # Stored under the weighing's own ID; an older one under a key merged into it would otherwise win.
     for alias in record.get("detail", {}).get("Aliases", ()):
-        if PREFIX + alias in store.assignments:
-            await store.async_assign_external(PREFIX + alias, None)
-    await store.async_assign_external(PREFIX + key, person_id)
-    persons, _ = directory(hass)
-    if member is None or not claimable(hass) or record_identity(record, persons):
+        if (SOURCE + scope + ":") + alias in store.assignments:
+            await store.async_assign_external((SOURCE + scope + ":") + alias, None)
+    await store.async_assign_external((SOURCE + scope + ":") + key, person_id)
+    persons, _ = directory(hass, scope)
+    if member is None or not claimable(hass, entry_id) or record_identity(record, persons):
         return None  # Mi Fitness already has an owner for it (or is off): only HA's view changes
     hass.async_create_background_task(
-        _sync_to_mi_fitness(hass, call.context, key, record, member, persons), f"{DOMAIN} MS3001 claim {key}")
+        _sync_to_mi_fitness(hass, call.context, key, record, member, persons, entry_id), f"{DOMAIN} MS3001 claim {key}")
     return None
 
 
-async def _sync_to_mi_fitness(hass, context, key, record, member, persons):
+async def _sync_to_mi_fitness(hass, context, key, record, member, persons, entry_id):
     """Claim the weighing in Mi Fitness for the member (or upload it, if only HA read it). Best effort."""
+    target = {"entry_id": entry_id} if entry_id else {}
     try:
         identity_link = people_mod.identity_links(member).get("xiaomi_mi_fitness")
         if not identity_link:
@@ -284,12 +309,12 @@ async def _sync_to_mi_fitness(hass, context, key, record, member, persons):
         detail = record.get("detail", {})
         if "Bluetooth" in detail and not detail.get("NativeReport") and not detail.get("PendingClaim"):
             # Read over Bluetooth, so Mi Fitness never got it: there is nothing to claim, only to upload.
-            if not hass.services.has_service(DOMAIN, "upload_weighing"):
+            if not available(hass, "upload_weighing", entry_id):
                 return  # uploading is off: the user keeps this weighing out of Mi Fitness
-            await hass.services.async_call(DOMAIN, "upload_weighing", {"measured_ms": int(key), "person_id": mi_person},
+            await hass.services.async_call(DOMAIN, "upload_weighing", {**target, "measured_ms": int(key), "person_id": mi_person},
                                            blocking=True, context=context, return_response=True)
             return
-        listed = await hass.services.async_call(DOMAIN, "list_claims", {}, blocking=True,
+        listed = await hass.services.async_call(DOMAIN, "list_claims", target, blocking=True,
                                                 context=context, return_response=True)
         stamp = int(key)
         candidates = [r for r in listed.get("rows", [])
@@ -299,7 +324,7 @@ async def _sync_to_mi_fitness(hass, context, key, record, member, persons):
         row = candidates[0]
         await hass.services.async_call(
             DOMAIN, "claim_member",
-            {"measured_ms": int(row["measured_ms"]), "claim_id": row["id"], "person_id": mi_person, "weight": row["weight"]},
+            {**target, "measured_ms": int(row["measured_ms"]), "claim_id": row["id"], "person_id": mi_person, "weight": row["weight"]},
             blocking=True, context=context, return_response=True)
     except Exception as err:  # noqa: BLE001 - reported to the user; the assignment in HA stands
         from homeassistant.components import persistent_notification

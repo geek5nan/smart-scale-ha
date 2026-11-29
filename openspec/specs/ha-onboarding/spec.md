@@ -21,8 +21,8 @@ HA SHALL prevent duplicate setup of the current Xiaomi config entry.
 
 #### Scenario: Repeat setup
 
-- **WHEN** MS3001 setup is started with the Xiaomi entry already configured
-- **THEN** setup leaves the existing entry in place. The current release supports one configured Xiaomi scale.
+- **WHEN** setup selects the same physical device ID again
+- **THEN** setup leaves the existing entry in place. A different device ID can be added and has its own archive, entities, cloud session and service routing.
 
 ### Requirement: Shared household initialization
 

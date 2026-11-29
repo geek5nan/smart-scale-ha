@@ -2,11 +2,16 @@
 export interface Hass {
   language: string;
   user?: { is_admin: boolean };
-  states: Record<string, { attributes: Record<string, unknown> }>;
+  states: Record<string, { state: string; last_changed?: string; attributes: Record<string, unknown> }>;
+  /** Loads an integration's backend translations and resolves to a localize function that has them. */
+  loadBackendTranslation?(category: string, integration?: string, configFlow?: boolean): Promise<Localize>;
+  localize?: Localize;
   callApi<T>(method: string, path: string, data?: Record<string,unknown>): Promise<T>;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
   connection: { subscribeEvents(callback: (event: unknown) => void, eventType: string): Promise<() => void> };
 }
+
+export type Localize = (key: string, values?: Record<string, unknown>) => string;
 
 export type Metrics = Record<string, number | undefined>;
 
@@ -44,21 +49,37 @@ export interface IdentityChoice {
   provider: string;
   identity: string;
   name: string;
-  profile?: Partial<Pick<Member, "male" | "birth_year" | "birth_month" | "height_cm">>;
+  profile?: Partial<Pick<Member, "male" | "birth_year" | "birth_month" | "height_cm" | "reference_weight_kg">>;
 }
 
 export interface SourceInfo {
   label?: string;
   identity_provider?: string;
   directory_action?: string;
+  account_settings?: {provider:string; status_action:string; logout_action:string; login_step?:string};
   config_entry_id?: string;
   unnamed_identities?: string[];
   link_choices?: Record<string, string>;
   claim?: boolean;
+  ble_enabled?: boolean;
+  /** The Mi Fitness side: on or off, the account in use (last four digits), the last sync, and a pending sign-in. */
+  cloud?: { directory_saved?: boolean; enabled: boolean; upload: boolean; account?: string | null; last_sync?: string | null; error?: string | null; reauth: boolean };
+}
+
+/** A scale device and the entities its state is read from. */
+export interface Scale {
+  id: string;
+  name: string;
+  model?: string;
+  entry_id?: string;
+  reconfigurable?: boolean;
+  removal?: "device" | "entry" | null;
+  status?: { connected?: string; last_seen?: string; battery?: string };
 }
 
 export interface Data {
-  scales?: {id: string; name: string}[];
+  dismissed_identities?: string[];
+  scales?: Scale[];
   measurements: Weighing[];
   people: Record<string, string>;
   members: Record<string, Member>;

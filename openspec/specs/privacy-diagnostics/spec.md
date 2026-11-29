@@ -24,6 +24,15 @@ Default diagnostics SHALL omit precise measurement times and individual body mea
 - **WHEN** the household has records from two scales
 - **THEN** the export contains useful aggregate status without either scale's individual weights or timestamps.
 
+### Requirement: Explicit Bluetooth credential access
+
+The device settings SHALL show binding status without returning the key by default. An authenticated administrator MAY explicitly view the key or download the fields required for manual Bluetooth setup.
+
+#### Scenario: Export binding
+
+- **WHEN** the administrator chooses export for the Xiaomi scale
+- **THEN** the download contains only its device ID, owner UID, Bluetooth address and key.
+
 ## Verification
 
 [test_smart_scale_integration.py](../../../tests/test_smart_scale_integration.py)

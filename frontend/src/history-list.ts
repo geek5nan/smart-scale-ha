@@ -21,14 +21,14 @@ export class HistoryList extends LitElement {
 
   protected override render() {
     const ctx = this.ctx, t = ctx.t, all = ctx.data.measurements;
-    if (!all.length) return nothing;
+    if (!all.length) return html`<div class="empty muted">${t.noHistory}</div>`;
     const people = ctx.people();
     const filter = this.filter === "all" || this.filter === "pending" || people[this.filter] ? this.filter : "all";
     const rows = all.filter((r) => filter === "all" || (filter === "pending" ? r.pending && !r.ignored : ctx.owner(r) === filter)).slice().reverse();
     const filters: [string, string][] = [["all", t.all], ...Object.entries(people),
       ...(all.some((r) => r.pending && !r.ignored) ? [["pending", t.unassigned] as [string, string]] : [])];
     return html`<div class="section-head"><h2>${t.history}</h2></div>
-      ${filters.length > 2 ? html`<div class="filters" role="group">${filters.map(([value, label]) =>
+      ${filters.length > 1 ? html`<div class="filters" role="group">${filters.map(([value, label]) =>
         html`<button class="filter" aria-pressed=${String(filter === value)} @click=${() => this.choose(value)}>${label}</button>`)}</div>` : nothing}
       <div class="card rows">
         ${rows.length ? html`<div class="row head muted small" aria-hidden="true"><span class="c-when">${t.colWhen}</span>

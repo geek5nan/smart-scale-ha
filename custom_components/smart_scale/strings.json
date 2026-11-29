@@ -29,7 +29,8 @@
         "description": "[Open the Body scale panel](/smart-scale) and choose Settings to manage weighing data and member import.\n\nTo add another device, close this window and choose Add entry on the Smart Scale integration page.",
         "menu_options": {
           "sources": "Weighing data and member import",
-          "update_binding": "Update this scale’s Bluetooth key"
+          "update_binding": "Update this scale’s Bluetooth key",
+          "cloud_login": "Sign in to Mi Fitness and enable cloud sync"
         }
       },
       "afu_confirm": {
@@ -77,15 +78,15 @@
         "title": "Weighing data and member import",
         "description": "Choose how Home Assistant receives weighings from this scale. Enable Bluetooth, Mi Fitness sync, or both.",
         "data": {
-          "ble_enabled": "蓝牙直读",
-          "cloud_enabled": "同步小米运动健康",
-          "upload_to_mi_fitness": "上传到小米运动健康",
+          "ble_enabled": "通过蓝牙接收称重",
+          "cloud_enabled": "从小米运动健康补录称重",
+          "upload_to_mi_fitness": "把新测的体成分报告存到小米运动健康",
           "read_directory_once": "Read Mi Fitness members once"
         },
         "data_description": {
-          "ble_enabled": "上秤几秒后由 HA 直接读到体重和阻抗，不经过云端。需要秤附近有 HA 的蓝牙适配器或 ESPHome 蓝牙代理。",
-          "cloud_enabled": "每 30 分钟从小米运动健康补回蓝牙没收到的称重（秤通过 Wi-Fi 上传的）。在 HA 里指定称重属于谁时，也会尽量同步到运动健康。需要保存小米登录。",
-          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。",
+          "ble_enabled": "称重时，HA 通过附近的蓝牙适配器或代理接收记录。手机可以不开 App。",
+          "cloud_enabled": "HA 保存小米登录，每 30 分钟检查一次，把 App 已有、HA 缺少的称重加入历史。 在 HA 手动认领时，也会尝试更新云端归属。",
+          "upload_to_mi_fitness": "开启后，如果 HA 通过蓝牙收到了新报告、秤认出了成员并测到了阻抗，HA 会把 App 缺少的报告存到该成员名下。 先勾选「从小米运动健康补录称重」，以便 HA 核对 App 已有的记录。",
           "read_directory_once": "Keep names, identities and available birth month/year, sex and height in HA for optional linking. Works with Bluetooth only."
         }
       },
@@ -131,7 +132,7 @@
       "different_device": "此配置项已关联另一设备 ID，请保留原 ID。",
       "qr_expired": "二维码已过期或扫码被取消，请重新获取",
       "expired_pass": "小米账号登录已失效，请重新登录",
-      "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
+      "no_source": "至少选一种方式，让 HA 能收到称重记录。",
       "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。",
       "directory_read_failed": "Could not read members. Retry or clear the one-time read option to continue."
     },
@@ -253,11 +254,23 @@
   "services": {
     "read_scale_members": {
       "name": "读取秤内成员",
-      "description": "等待小米八电极体脂秤唤醒，经蓝牙读取成员编号尾号，并标出本人。秤逐个返回编号，未收到编号时无法判断名单为空。"
+      "description": "等待小米八电极体脂秤唤醒，经蓝牙读取成员编号尾号，并标出本人。秤逐个返回编号，未收到编号时无法判断名单为空。",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "sync_mi_fitness": {
       "name": "从小米运动健康补回称重",
-      "description": "读取运动健康中这台小米八电极体脂秤最近的记录和一周内的待认领项，补进 HA 历史。蓝牙已收到的称重按阻抗和体重去重。启用运动健康时每 30 分钟自动执行一次。"
+      "description": "读取运动健康中这台小米八电极体脂秤最近的记录和一周内的待认领项，补进 HA 历史。蓝牙已收到的称重按阻抗和体重去重。启用运动健康时每 30 分钟自动执行一次。",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "upload_weighing": {
       "name": "上传 HA 收到的称重到小米运动健康",
@@ -268,12 +281,22 @@
         },
         "person_id": {
           "name": "运动健康成员标识"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
     "list_claims": {
       "name": "读取小米待认领列表",
-      "description": "读取本台秤的云端待认领项和可选家庭成员。"
+      "description": "读取本台秤的云端待认领项和可选家庭成员。",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "claim_member": {
       "name": "认领到成员",
@@ -290,12 +313,22 @@
         },
         "weight": {
           "name": "待认领体重（kg）"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
     "list_virtual_members": {
       "name": "查询小米虚拟成员",
-      "description": "读取当前可管理的云端虚拟成员。"
+      "description": "读取当前可管理的云端虚拟成员。",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "add_virtual_member": {
       "name": "新增小米虚拟成员",
@@ -315,6 +348,10 @@
         },
         "target_kg": {
           "name": "目标体重（kg）"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
@@ -330,6 +367,10 @@
         },
         "name": {
           "name": "新姓名"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
@@ -342,6 +383,10 @@
         },
         "expected_name": {
           "name": "当前姓名"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
         }
       }
     },
@@ -457,11 +502,78 @@
     },
     "list_xiaomi_household_identities": {
       "name": "List linkable Mi Fitness members",
-      "description": "Read the account owner and virtual members available for household linking."
+      "description": "Read the account owner and virtual members available for household linking.",
+      "fields": {
+        "weight_for": {
+          "name": "Identity for latest weight"
+        },
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
     },
     "link_member_identity": {
       "name": "Link a member identity",
       "description": "Link a platform identity to an existing household member."
+    },
+    "read_bluetooth_binding": {
+      "name": "View Bluetooth binding",
+      "description": "Check binding status. An administrator can explicitly request the credential.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale entry"
+        },
+        "reveal": {
+          "name": "Include credential"
+        }
+      }
+    },
+    "mi_fitness_account_status": {
+      "name": "Read saved sign-in status for this scale",
+      "description": "Read saved sign-in status for this scale.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
+    },
+    "mi_fitness_sign_out": {
+      "name": "Sign out of Mi Fitness for this scale",
+      "description": "Sign out of Mi Fitness for this scale.",
+      "fields": {
+        "entry_id": {
+          "name": "Scale",
+          "description": "Choose the scale for this action."
+        }
+      }
+    },
+    "import_members": {
+      "name": "Import members",
+      "description": "Create household members using their cloud identities.",
+      "fields": {
+        "provider": {
+          "name": "Cloud provider",
+          "description": "Cloud provider"
+        },
+        "members": {
+          "name": "Member profiles",
+          "description": "Member profiles"
+        }
+      }
+    },
+    "dismiss_identity": {
+      "name": "Manage identity reminder",
+      "description": "Dismiss or restore the review reminder for an unlinked Mi Fitness identity.",
+      "fields": {
+        "identity": {
+          "name": "Mi Fitness identity"
+        },
+        "dismissed": {
+          "name": "Dismiss reminder"
+        }
+      }
     }
   },
   "device_automation": {
