@@ -34,7 +34,7 @@ export abstract class ModalDialog extends LitElement {
   close() { this.dialog?.close(); }
 
   protected override render() {
-    return html`<dialog tabindex="-1" class=${this.wide ? "wide" : ""}
+    return html`<dialog aria-labelledby="dialog-title" tabindex="-1" class=${this.wide ? "wide" : ""}
         @close=${() => this.ctx.actions.closeDialog(this.token)}
         @click=${(ev: Event) => { if (ev.target === this.dialog) this.close(); }}>${this.body()}</dialog>`;
   }

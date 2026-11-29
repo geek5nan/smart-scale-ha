@@ -58,8 +58,8 @@ export class DirectoryDialog extends ModalDialog {
     const open = (local: string | null) => actions.openForm(local, undefined, {
       provider: this.provider, identity: choice!.identity, name: label(choice!), profile: choice!.profile,
     });
-    return html`<div class="dlg"><h3>${choice ? display(choice) : t.pickCloud}</h3>
-      ${this.error ? html`<p class="form-error">${this.error}</p><button class="btn text" @click=${() => this.refresh()}>${t.retry}</button>` :
+    return html`<div class="dlg"><h3 id="dialog-title">${choice ? display(choice) : t.pickCloud}</h3>
+      ${this.error ? html`<p class="form-error" role="alert">${this.error}</p><button class="btn text" @click=${() => this.refresh()}>${t.retry}</button>` :
         !this.entries ? t.loadingDirectory : choice ? html`<p>${t.pickLocal}</p>
           ${people.filter(([,m]) => !m.identity_links?.[this.provider]).map(([id,m]) =>
             html`<button class="pick" ?disabled=${this.saving} @click=${() => this.link(id, choice)}>${t.linkTo(m.name)}</button>`)}

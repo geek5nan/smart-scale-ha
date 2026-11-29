@@ -18,7 +18,7 @@ export class ConfirmDialog extends ModalDialog {
 
   protected body() {
     const t = this.ctx.t, name = this.ctx.people()[this.memberId] || "";
-    return html`<div class="dlg"><h3>${t.confirmTitle(name)}</h3><p>${t.confirmBody}</p>
+    return html`<div class="dlg"><h3 id="dialog-title">${t.confirmTitle(name)}</h3><p>${t.confirmBody}</p>
       <div class="dlg-actions">
         <button class="btn text" @click=${() => this.ctx.actions.openForm(this.memberId)}>${t.cancel}</button>
         <button class="btn filled ${this.busy ? "busy" : ""}" autofocus @click=${() => this.confirmRemove()}>${t.remove}</button>
