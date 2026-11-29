@@ -12,7 +12,9 @@ HA connects to the scales over Bluetooth. Your HA machine is usually too far fro
 
 ## Flashing
 
-Use the official web installer; there is nothing to configure:
+For the AFU scale, the official web installer is enough. **The Xiaomi scale needs a firmware you build yourself** (see below): the stock proxy opens every first connection at a 7.5 ms interval, which this scale never answers.
+
+Official web installer, with nothing to configure:
 
 1. Open [ESPHome Bluetooth Proxy](https://esphome.io/projects/?type=bluetooth) in Chrome or Edge.
 2. Connect the board over USB, choose its type (for plain boards: Generic ESP32, ESP32-C3, ESP32-S3 or ESP32-C6) and click Install.
@@ -20,10 +22,9 @@ Use the official web installer; there is nothing to configure:
 
 When a new version comes out, HA offers a firmware update you can install with one click.
 
-<details>
-<summary>Build it yourself (to encrypt the API or choose a device name)</summary>
+### Build it yourself (required for the Xiaomi scale)
 
-Create a device with the ESPHome Device Builder add-on in HA or with the ESPHome command line, using this configuration (an ESP32-C6 here):
+Also useful to encrypt the API or choose a device name. Create a device with the ESPHome Device Builder add-on in HA or with the ESPHome command line, using this configuration (an ESP32-C6 here). The `external_components` block swaps in a `bluetooth_connection` that retries a device with a 30–50 ms interval after a 7.5 ms attempt fails with `0x3e`; other devices connect as before. It is built on ESPHome 2026.11, so use ESPHome 2026.11.x.
 
 ```yaml
 esphome:
@@ -53,9 +54,13 @@ esp32_ble_tracker:
 
 bluetooth_proxy:
   active: true          # the scales need connections
+
+external_components:   # for the Xiaomi scale
+  - source: github://geek5nan/esphome@bluetooth-relaxed-conn-fallback-2026.11
+    components: [bluetooth_connection]
 ```
 
-</details>
+In the proxy's log, the Xiaomi scale's first attempt ends with `Link not established; next attempt uses relaxed connection parameters`, and the next one shows `Relaxed connection parameters (30-50ms)` followed by `Connection open`.
 
 ## Adding it to HA
 
@@ -67,6 +72,9 @@ To check it works, stand on the scale and look at the advertisement monitor unde
 
 **The scale won't connect?**
 A scale accepts only one connection at a time. Close the Mi Fitness app on your phone, and if another HA also has this scale, disable it there first.
+
+**The Xiaomi scale is seen but never connects, and the proxy log repeats `0x3e` and `Connection open failed, status=133`?**
+The proxy runs stock firmware. Build it yourself with the `external_components` block above.
 
 **The AFU scale says it's connected, but HA gets nothing?**
 Power-cycle the Bluetooth proxy.
