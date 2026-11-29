@@ -33,7 +33,8 @@
     "sinceLast": "since last",
     "nobody": "No weighings yet",
     "noMembers": "No household members yet",
-    "noMembersHint": "Once members are added, weighings are matched by weight.",
+    "xiaomiFirstWeighing": "Your Xiaomi scale has been added. Weigh once to see a record in the history below. For personal history, add a household member and link the Xiaomi identity from their report.",
+    "noMembersHint": "Add a household member to see their personal weighing history.",
     "addFirst": "Add the first member",
     "noHistory": "No weighings match",
     "trendEmpty": "The trend appears after the next weighing",
@@ -232,7 +233,7 @@
       "referenceHint": "Recognises them before their first weighing; after that the latest weighing counts",
       "ms3001_person": "Xiaomi 8-electrode scale member",
       "noLink": "Not linked",
-      "noLinkChoices": "No Mi Fitness members yet. Turn on “Sync with Mi Fitness” under Reconfigure > Data sources on the Xiaomi entry and they will be listed here."
+      "noLinkChoices": "No Xiaomi identities are available yet. Take a body composition measurement that the scale attributes to a member, then return here to link it. Mi Fitness sync can also supply the member list."
     },
     "month": "Invalid Date",
     "age": "{0} y",

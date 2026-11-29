@@ -45,9 +45,10 @@
         }
       },
       "login_method": {
-        "title": "Sign in to Mi Fitness",
+        "title": "Sign in to the Xiaomi account that owns this scale",
+        "description": "First bind the scale in Mi Fitness. If you only have Mi Fitness installed, choose account and password. If you also use Xiaomi Home, you can scan a QR code instead.",
         "menu_options": {
-          "qr": "Scan with Xiaomi Home (recommended)",
+          "qr": "Scan with Xiaomi Home",
           "login": "Account and password"
         }
       },
