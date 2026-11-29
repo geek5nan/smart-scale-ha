@@ -27,10 +27,16 @@ export class VirtualMembers extends LitElement {
     e.preventDefault();
     if(this.busy || this.mode==="list")return;
     this.busy=true;this.error="";
-    const data:Record<string,unknown>=Object.fromEntries(new FormData(e.currentTarget as HTMLFormElement));
-    if(this.mode==="add") for(const k of ["sex","height","target_kg"]) data[k]=Number(data[k]);
-    if(this.person) Object.assign(data,{person_id:this.person.id,expected_name:this.person.current_name});
     try{
+      const form=e.currentTarget as HTMLFormElement;
+      const fields=form.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input[name], select[name]");
+      const data:Record<string,unknown>={};
+      // HA's form iterators are unavailable in some frontend versions.
+      for(let i=0;i<fields.length;i++){
+        const field=fields[i];
+        data[field.name]=field.name==="sex" || field.type==="number" ? Number(field.value) : field.value;
+      }
+      if(this.person) Object.assign(data,{person_id:this.person.id,expected_name:this.person.current_name});
       const result=await this.ctx.actions.call<{verified:boolean}>(this.mode+"_virtual_member",{...data,entry_id:this.entryId},true);
       if(!result.verified) throw Error(this.ctx.t.settingsFallback);
       this.ctx.actions.toast(this.ctx.t.saved);

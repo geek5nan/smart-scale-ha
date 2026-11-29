@@ -177,26 +177,29 @@ export class FlowRunner extends LitElement {
   private field(step: string, f: FlowField) {
     const label = this.text(`step.${step}.data.${f.name}`) || f.name;
     const hint = this.text(`step.${step}.data_description.${f.name}`);
+    const code = this.flow?.errors?.[f.name];
+    const errorId = `error-${f.name}`;
+    const error = code ? html`<span class="form-error" role="alert" id=${errorId}>${this.text(`error.${code}`) || code}</span>` : nothing;
     const set = (v: unknown) => { this.values = { ...this.values, [f.name]: v }; };
     const selector = f.selector ? Object.keys(f.selector)[0] : "";
     if (f.type === "boolean" || selector === "boolean") {
-      return html`<label class="option"><input type="checkbox" .checked=${!!this.values[f.name]}
+      return html`<label class="option"><input type="checkbox" aria-invalid=${code ? "true" : nothing} aria-describedby=${code ? errorId : nothing} .checked=${!!this.values[f.name]}
           @change=${(e: Event) => set((e.target as HTMLInputElement).checked)}>
-        <span><span class="name">${label}</span>${hint ? html`<span class="hint">${hint}</span>` : nothing}</span></label>`;
+        <span><span class="name">${label}</span>${hint ? html`<span class="hint">${hint}</span>` : nothing}${error}</span></label>`;
     }
     const options = f.type === "select" ? (Array.isArray(f.options) ? f.options : Object.entries(f.options || {}))
       : selector === "select" ? ((f.selector!.select?.options as (string | { value: string; label: string })[]) || [])
         .map((o) => (typeof o === "string" ? [o, o] : [o.value, o.label]) as [string, string]) : null;
     const control = options
-      ? html`<select @change=${(e: Event) => set((e.target as HTMLSelectElement).value)}>
+      ? html`<select id=${f.name} aria-invalid=${code ? "true" : nothing} aria-describedby=${code ? errorId : nothing} @change=${(e: Event) => set((e.target as HTMLSelectElement).value)}>
           ${f.required && this.values[f.name] === undefined ? html`<option value="" selected disabled></option>` : nothing}
           ${options.map(([v, l]) => html`<option value=${v} ?selected=${this.values[f.name] === v}>${l}</option>`)}</select>`
-      : html`<input type=${selector === "text" && f.selector!.text?.type === "password" ? "password"
+      : html`<input id=${f.name} aria-invalid=${code ? "true" : nothing} aria-describedby=${code ? errorId : nothing} type=${selector === "text" && f.selector!.text?.type === "password" ? "password"
             : f.type === "integer" || f.type === "float" || selector === "number" ? "number" : "text"}
           .value=${String(this.values[f.name] ?? "")} ?required=${!!f.required} autocomplete="off"
           @input=${(e: Event) => set((e.target as HTMLInputElement).value)}>`;
-    return html`<div class="field"><span class="label">${label}</span><div class="input">${control}</div>
-      ${hint ? html`<span class="hint">${hint}</span>` : nothing}</div>`;
+    return html`<div class="field"><label class="label" for=${f.name}>${label}</label><div class="input">${control}</div>
+      ${hint ? html`<span class="hint">${hint}</span>` : nothing}${error}</div>`;
   }
 
   protected override render() {

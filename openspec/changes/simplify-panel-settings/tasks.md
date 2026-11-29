@@ -11,3 +11,7 @@ Chromium loaded the bundle and both catalogs served by test HA. Synthetic HA res
 ## In-page settings walkthrough
 
 Chromium exercised 390 px Chinese, 768 px English and 1440 px English layouts with two synthetic scales, plus a phone household with only an AFU. Checks covered navigation without a modal, opening the second scale's cloud settings, returning from member settings with the cloud draft intact, an explicit save scoped to the second entry, console errors and horizontal overflow. The test HA served the verified bundle. Real cloud credentials and devices were not used for these interaction tests.
+
+### Review regression checks
+
+With the FormData iterator throwing in Chromium, submit add, rename and confirmed removal against a synthetic Mi Fitness directory. Verify each request's fields and numeric types, and that controls become usable again. In a synthetic manual binding flow, return missing_device_id and different_device as device_id field errors; verify each localized message is visible and associated with the invalid input. Both checks passed.
