@@ -8,6 +8,7 @@ from homeassistant.const import SIGNAL_STRENGTH_DECIBELS_MILLIWATT, EntityCatego
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .instance import suffix
 from .config import settings
 from .history import DOMAIN
 from .model import PENDING
@@ -16,15 +17,15 @@ STATUS_SIGNAL = "smart_scale_ms3001_status"
 
 
 def add_entities(entry, async_add_entities, device=None):
-    entities = [LatestWeight(device)]
+    entities = [LatestWeight(device, suffix(entry))]
     if settings(entry).get("ble_enabled"):
-        entities += [LastSeen(device), Signal(device)]
+        entities += [LastSeen(device, suffix(entry)), Signal(device, suffix(entry))]
     async_add_entities(entities)
 
 
-def bluetooth_status(hass) -> dict:
+def bluetooth_status(hass, scope="") -> dict:
     """{"last_seen": datetime, "rssi": int} of the scale's latest advertisement, kept by ble_input."""
-    return hass.data.get(DOMAIN, {}).get("bluetooth_status", {})
+    return hass.data.get(DOMAIN + scope, {}).get("bluetooth_status", {})
 
 
 class _Status(SensorEntity):
@@ -32,16 +33,19 @@ class _Status(SensorEntity):
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, device=None):
+    def __init__(self, device=None, scope=""):
+        self.scope = scope
+        self._attr_unique_id = self._attr_unique_id + scope
+        self.entity_id = self.entity_id + scope
         self._attr_device_info = device
 
     async def async_added_to_hass(self):
-        self.async_on_remove(async_dispatcher_connect(self.hass, STATUS_SIGNAL, self.refresh))
+        self.async_on_remove(async_dispatcher_connect(self.hass, STATUS_SIGNAL + self.scope, self.refresh))
         self.refresh()
 
     @callback
     def refresh(self):
-        self._attr_native_value = bluetooth_status(self.hass).get(self.field)
+        self._attr_native_value = bluetooth_status(self.hass, self.scope).get(self.field)
         self.async_write_ha_state()
 
 
@@ -55,8 +59,8 @@ class LastSeen(_Status, RestoreSensor):
     field = "last_seen"
 
     async def async_added_to_hass(self):
-        if not bluetooth_status(self.hass) and (last := await self.async_get_last_sensor_data()):
-            self.hass.data.get(DOMAIN, {}).setdefault("bluetooth_status", {})["last_seen"] = last.native_value
+        if not bluetooth_status(self.hass, self.scope) and (last := await self.async_get_last_sensor_data()):
+            self.hass.data.get(DOMAIN + self.scope, {}).setdefault("bluetooth_status", {})["last_seen"] = last.native_value
         await super().async_added_to_hass()
 
 
@@ -81,17 +85,20 @@ class LatestWeight(SensorEntity):
     _attr_native_unit_of_measurement = UnitOfMass.KILOGRAMS
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, device=None):
+    def __init__(self, device=None, scope=""):
+        self.scope = scope
+        self._attr_unique_id = self._attr_unique_id + scope
+        self.entity_id = self.entity_id + scope
         self._attr_device_info = device
 
     async def async_added_to_hass(self):
-        self.async_on_remove(async_dispatcher_connect(self.hass, DOMAIN, self.refresh))
+        self.async_on_remove(async_dispatcher_connect(self.hass, DOMAIN + self.scope, self.refresh))
         self.refresh()
 
     @callback
     def refresh(self):
         from .household import metrics, rows
-        items = rows(self.hass)
+        items = rows(self.hass, self.scope)
         if not items:
             return
         key, record = max(items, key=lambda item: int(item[0]))
@@ -101,7 +108,7 @@ class LatestWeight(SensorEntity):
         self._attr_native_value = row["weight"]
         self._attr_extra_state_attributes = {
             "measured_at": row["time"],
-            "measurement_id": "ms3001:" + key,
+            "measurement_id": "ms3001" + self.scope + ":" + key,
             "person": None if pending else row.get("name"),
             "body_fat": None if pending else values.get("body_fat"),
             "heart_rate": values.get("heart_rate"),

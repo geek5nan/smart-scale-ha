@@ -26,16 +26,118 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await bootstrap.async_load_base_functionality(self.hass))
         self.addAsyncCleanup(self.hass.async_stop, force=True)
 
-    async def add_xiaomi(self, **data):
+    async def add_xiaomi(self, unique_id="xiaomi", **data):
         """A Xiaomi entry with neither source on: just its archive, no Bluetooth or cloud."""
         from types import MappingProxyType
         from homeassistant.config_entries import ConfigEntry
         entry = ConfigEntry(data={"model": "xiaomi", "cloud_enabled": False, "ble_enabled": False, **data},
                             discovery_keys=MappingProxyType({}), domain=DOMAIN, minor_version=1, options=None,
-                            source="user", subentries_data=None, title="Xiaomi", unique_id="xiaomi", version=1)
+                            source="user", subentries_data=None, title="Xiaomi", unique_id=unique_id, version=1)
         await self.hass.config_entries.async_add(entry)
         await self.hass.async_block_till_done()
         return entry
+
+    async def test_two_xiaomi_entries_keep_separate_history_and_accounts(self):
+        from homeassistant.exceptions import ServiceValidationError
+        from custom_components.smart_scale.scales.xiaomi_ms3001.instance import suffix
+        from custom_components.smart_scale.scales.xiaomi_ms3001.ble_protocol.wire import blob, number
+        from custom_components.smart_scale.vendors.xiaomi.account_settings import ACCOUNT
+        from custom_components.smart_scale.vendors.xiaomi.session import session_store
+
+        async def call(name, data):
+            return await self.hass.services.async_call(DOMAIN, name, data, blocking=True, return_response=True)
+
+        entries = self.hass.config_entries
+        stamp = 1700000000000
+        with patch("custom_components.smart_scale.scales.xiaomi_ms3001.ble_input.setup") as collector, patch(
+                "homeassistant.setup.async_setup_component", AsyncMock(return_value=True)):
+            scales = []
+            for i, did in enumerate(("1234", "5678")):
+                binding = {"device": did, "uid": "10042", "key": "01"*16, "owner": True, "mac": f"02000000000{i+1}"}
+                entry = await self.add_xiaomi(unique_id="xiaomi" if not i else "xiaomi:"+did, device_id=did,
+                                              binding=binding, ble_enabled=True)
+                scales.append(entry)
+                ingest = collector.call_args.args[3]
+                event = ("lock", blob(30, blob(13, number(1, 600+i))), stamp, stamp)
+                await ingest(ble=event)
+                await ingest(ble=event)
+                await session_store(self.hass, suffix(entry)).async_save(
+                    {"uid":"10042", "cookies":"test-cookie", "pass_token":"test-renew", "device_id":"test"})
+            first, second = scales
+            with self.assertRaises(ServiceValidationError):
+                await call(ACCOUNT.logout_action, {})
+            async def weighings():
+                result = await call("list_measurements", {})
+                return {m["id"]:m["weight_kg"] for m in result["measurements"]}
+            expected = {f"ms3001{suffix(entry)}:{stamp}":60+i/10 for i, entry in enumerate(scales)}
+            self.assertEqual(await weighings(), expected)
+            await call(ACCOUNT.logout_action, {"entry_id":first.entry_id})
+            self.assertEqual(await weighings(), expected)
+            for i, entry in enumerate(scales):
+                self.assertTrue(entry.data["ble_enabled"])
+                self.assertIn("binding", entry.data)
+                state = await call(ACCOUNT.status_action, {"entry_id":entry.entry_id})
+                self.assertEqual(state, {"signed_in":bool(i), "account_suffix":"0042" if i else "", "can_renew":bool(i)})
+            await entries.async_unload(first.entry_id)
+            self.assertTrue((await call(ACCOUNT.status_action, {}))["signed_in"])
+
+    async def test_import_selected_cloud_profiles(self):
+        from homeassistant.exceptions import HomeAssistantError
+        await self.add_xiaomi()
+        async def call(name, data):
+            return await self.hass.services.async_call(DOMAIN, name, data, blocking=True, return_response=True)
+        people = [{"identity": key, "name":"Test", "sex":"female", "birth_year":1994, "height_cm":168.5}
+                  for key in ("42:0", "42:3")]
+        async def batch(profiles, provider="example_cloud"):
+            result = await call("import_members", {"provider":provider, "members":profiles})
+            await self.hass.async_block_till_done()
+            return result
+        with self.assertRaises(HomeAssistantError):
+            await batch([people[0], {**people[1], "height_cm":3}])
+        self.assertEqual((await call("list_measurements", {}))["members"], {})
+        self.assertEqual(await batch(people), {"created":2,"skipped":0})
+        self.assertEqual(await batch([people[0], people[0]]), {"created":0,"skipped":2})
+        self.assertEqual(await batch(people[:1], "other_cloud"), {"created":1,"skipped":0})
+        result = await call("list_measurements", {})
+        self.assertEqual(len(result["members"]),3)
+        for profile in result["members"].values():
+            self.assertEqual((profile["male"],profile["height_cm"],profile["birth_year"]), (False,168.5,1994))
+            self.assertIsNone(profile["reference_weight_kg"])
+
+    async def test_binding_status_does_not_reveal_credential(self):
+        from homeassistant.exceptions import HomeAssistantError
+        binding = {"device": "1234", "uid": "42", "key": "01"*16, "owner": True, "mac": "020000000001"}
+        entry = await self.add_xiaomi(device_id="1234", binding=binding)
+        async def read(**options):
+            return await self.hass.services.async_call(DOMAIN, "read_bluetooth_binding",
+                {"entry_id": entry.entry_id, **options}, blocking=True, return_response=True)
+        self.assertEqual(await read(), {"configured": True})
+        with self.assertRaises(HomeAssistantError):
+            await read(reveal=True)
+
+    async def test_cloud_reference_weight_matches_selected_account(self):
+        from custom_components.smart_scale.scales.xiaomi_ms3001 import directory
+        from homeassistant.exceptions import HomeAssistantError
+        entry = await self.add_xiaomi(device_id="1234")
+        members = [{"accountId": 42, "type": 1, "weightTarget": 60},
+                   {"accountId": 7, "type": 2, "name": "Sample"}]
+        with patch.object(directory, "settings", return_value={"device_id":"1234","cloud_enabled":True}), \
+             patch.object(directory, "load_session", AsyncMock(return_value={"uid":"42"})), \
+             patch.object(directory.FitnessClient, "fetch", AsyncMock()) as fetch:
+            directory.register_directory(self.hass, entry)
+            async def read(identity):
+                return await self.hass.services.async_call(DOMAIN, directory.ACTION, {"weight_for": identity},
+                                                         blocking=True, return_response=True)
+            for identity, account in (("42:0", "42"), ("42:7", "7")):
+                fetch.side_effect = [members, [{"accountId":account,"weight":72.5}]]
+                self.assertEqual(await read(identity), {"weight_kg":72.5})
+                fetch.assert_awaited_with("list", {"accountId":account,"page":1,"pageSize":1})
+            for rows in ([], [{"accountId":"42","weight":72.5}]):
+                fetch.side_effect = [members, rows]
+                self.assertIsNone((await read("42:7"))["weight_kg"])
+            fetch.side_effect = [members]
+            with self.assertRaises(HomeAssistantError):
+                await read("99:7")
 
     async def test_diagnostics_leave_out_keys_addresses_and_readings(self):
         from custom_components.smart_scale.core import measurements, timeline
@@ -497,6 +599,23 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
             await hass.async_block_till_done()
             self.assertEqual(hass.states.get(weight_entity).state, "61.3")
 
+            async def reminder_listing():
+                return await hass.services.async_call(DOMAIN, "list_measurements", {}, blocking=True,
+                                                      return_response=True)
+
+            before = await reminder_listing()
+            for dismissed in (True, True, False):
+                await hass.services.async_call(DOMAIN, "dismiss_identity",
+                                               {"identity": "123:0", "dismissed": dismissed}, blocking=True)
+                after = await reminder_listing()
+                self.assertEqual(after["measurements"], before["measurements"])
+                self.assertEqual(after["dismissed_identities"], ["123:0"] if dismissed else [])
+                from custom_components.smart_scale.core.measurements import Measurements
+                reloaded = Measurements(hass)
+                await reloaded.async_load()
+                self.assertEqual(reloaded.dismissed_identities, set(after["dismissed_identities"]))
+
+
             added = await hass.services.async_call(DOMAIN, "add_member", {
                 "name": "Alex", "sex": "male", "birth_year": 1986, "height_cm": 172, "reference_weight_kg": 70,
                 "ms3001_person": "123:0"}, blocking=True, return_response=True)
@@ -511,7 +630,16 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
                                                      return_response=True)
             expected_scales = [d for e in (mi, afu) for d in dr.async_entries_for_config_entry(dr.async_get(hass), e.entry_id)]
             self.assertEqual({s["id"] for s in listing["scales"]}, {d.id for d in expected_scales})
-            self.assertIn({"id": device.id, "name": device.name}, listing["scales"])
+            scales = {s["id"]: s for s in listing["scales"]}
+            self.assertEqual((scales[device.id]["name"], scales[device.id]["entry_id"], scales[device.id]["reconfigurable"]),
+                             (device.name, mi.entry_id, True))
+            afu_scale = next(s for s in listing["scales"] if s["entry_id"] == afu.entry_id)
+            # The panel reads each scale's state from these entities; the AFU has no settings to change.
+            self.assertFalse(afu_scale["reconfigurable"])
+            self.assertEqual(set(afu_scale["status"]), {"connected", "battery"})
+            self.assertTrue(all(hass.states.get(e) for e in afu_scale["status"].values()))
+            source = listing["sources"]["ms3001"]
+            self.assertEqual((source["ble_enabled"], source["cloud"]["reauth"]), (bool(mi.data.get("ble_enabled")), False))
             mine, pending = listing["measurements"]
             self.assertEqual((mine["source"], mine["person"], mine["metrics"]["body_fat"], mine["metrics"]["heart_rate"]),
                              ("ms3001", alex, 24.6, 72))
@@ -586,13 +714,15 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
                 m = next(m for m in found["measurements"] if m["id"] == weighing_id)
                 return m["person"], m["pending"]
 
-            hass.services.async_register(DOMAIN, "list_claims", list_claims, supports_response=SupportsResponse.ONLY)
-            hass.services.async_register(DOMAIN, "claim_member", claim_member, supports_response=SupportsResponse.OPTIONAL)
+            import voluptuous as vol
+            from custom_components.smart_scale.core.entry_actions import register
+            register(hass, mi, "list_claims", list_claims, supports_response=SupportsResponse.ONLY)
+            register(hass, mi, "claim_member", claim_member, schema=vol.Schema({}, extra=vol.ALLOW_EXTRA), supports_response=SupportsResponse.OPTIONAL)
             await hass.services.async_call(DOMAIN, "assign_measurement", {
                 "measurement_id": pending["id"], "person_id": alex}, blocking=True)
             self.assertEqual(await owner(pending["id"]), (alex, False))
             await hass.async_block_till_done(wait_background_tasks=True)
-            self.assertEqual(calls, [{"measured_ms": later + 800, "claim_id": "c1", "person_id": "mi_alex", "weight": 61.3}])
+            self.assertEqual(calls, [{"entry_id": mi.entry_id, "measured_ms": later + 800, "claim_id": "c1", "person_id": "mi_alex", "weight": 61.3}])
 
             # Mi Fitness failing to take it never leaves the weighing stuck: it stays Alex's, with a notice.
             await hass.services.async_call(DOMAIN, "assign_measurement", {"measurement_id": pending["id"]}, blocking=True)
@@ -621,11 +751,11 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
             async def upload_weighing(call):
                 uploads.append(dict(call.data))
                 return {"uploaded": True}
-            hass.services.async_register(DOMAIN, "upload_weighing", upload_weighing, supports_response=SupportsResponse.OPTIONAL)
+            register(hass, mi, "upload_weighing", upload_weighing, schema=vol.Schema({}, extra=vol.ALLOW_EXTRA), supports_response=SupportsResponse.OPTIONAL)
             await hass.services.async_call(DOMAIN, "assign_measurement", {"measurement_id": ble_id, "person_id": alex},
                                            blocking=True)
             await hass.async_block_till_done(wait_background_tasks=True)
-            self.assertEqual(uploads, [{"measured_ms": ble_ms, "person_id": "mi_alex"}])
+            self.assertEqual(uploads, [{"entry_id": mi.entry_id, "measured_ms": ble_ms, "person_id": "mi_alex"}])
             # One the scale attributed can be given to someone else here too; clearing that returns to the scale's.
             await hass.services.async_call(DOMAIN, "assign_measurement", {
                 "measurement_id": mine["id"], "person_id": None}, blocking=True)
@@ -663,15 +793,18 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(collector.call_args.args[2], load_binding(self.hass, settings(entry)))
             from homeassistant.const import EntityCategory
             from homeassistant.helpers import entity_registry as er
-            radio = {e.unique_id: e.entity_category for e in er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id)}
+            from custom_components.smart_scale.scales.xiaomi_ms3001.instance import suffix
+            radio = {e.unique_id.removesuffix(suffix(entry)): e.entity_category for e in er.async_entries_for_config_entry(er.async_get(self.hass), entry.entry_id)}
             self.assertEqual(radio, {"ms3001_weight": None, "ms3001_last_seen": EntityCategory.DIAGNOSTIC,
                                      "ms3001_rssi": EntityCategory.DIAGNOSTIC, "ms3001_connected": EntityCategory.DIAGNOSTIC})
             again = await entries.flow.async_init(DOMAIN, context={"source": "user"})
-            self.assertEqual((await configure(again["flow_id"], {"next_step_id": "ms3001"}))["reason"], "already_configured")
+            await configure(again["flow_id"], {"next_step_id": "ms3001"})
+            await configure(again["flow_id"], {"next_step_id":"manual"})
+            self.assertEqual((await configure(again["flow_id"], fields))["reason"], "already_configured")
             # Reconfigure: a new key for the same scale; the sources stay as they were.
             flow = await entries.flow.async_init(DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id})
             fid = flow["flow_id"]
-            self.assertEqual(flow["menu_options"], ["sources", "update_binding"])
+            self.assertEqual(flow["menu_options"], ["sources", "update_binding", "cloud_login"])
             keys = await configure(fid, {"next_step_id": "update_binding"})
             self.assertEqual(keys["menu_options"], ["mi_account", "manual"])
             await configure(fid, {"next_step_id": "manual"})
@@ -708,7 +841,7 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
                                                               "upload_to_mi_fitness": False}))["result"]
             await self.hass.async_block_till_done()
             catalog = json.loads((Path(__file__).resolve().parents[1] / "custom_components/smart_scale/frontend/i18n/zh-Hans.json").read_text("utf-8"))
-            self.assertEqual(entry.title, catalog["backend"]["titles"]["xiaomi"])
+            self.assertEqual(entry.title, catalog["backend"]["titles"]["xiaomi"] + " · 1234")
             self.assertEqual(entry.data["binding"], item)
             self.assertFalse(entry.data["cloud_enabled"])
             self.assertTrue(entry.data["ble_enabled"])

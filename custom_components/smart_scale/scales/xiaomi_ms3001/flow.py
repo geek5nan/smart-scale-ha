@@ -11,6 +11,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
+from .instance import device_suffix, suffix
 from ... import i18n
 from ...const import MODEL_XIAOMI, STORE_SESSION
 from ...vendors.xiaomi.account import LoginError
@@ -26,7 +27,6 @@ from .ble_protocol.credentials import parse_credentials
 
 
 _LOGGER = logging.getLogger(__name__)
-UNIQUE_ID = MODEL_XIAOMI  # one Xiaomi entry; the MS3001 is its device
 
 
 MODEL = "yunmai.scales.ms3001"  # model name in the Mi Fitness binding list
@@ -56,6 +56,17 @@ class Ms3001Flow(XiaomiAccountFlow):
     sources = None            # {ble_enabled, cloud_enabled, upload_to_mi_fitness} once chosen
     expected_id = ""
 
+    def _scope(self):
+        if self.source == "reconfigure":
+            return suffix(self._get_reconfigure_entry())
+        if self.source == "reauth":
+            return suffix(self._get_reauth_entry())
+        did = device_id(self._data())
+        return device_suffix(did) if did else ""
+
+    def _already_added(self):
+        return {device_id(e.data) for e in self._async_current_entries() if e.data.get("model", MODEL_XIAOMI) == MODEL_XIAOMI}
+
     def _previous(self):
         return settings(self._get_reconfigure_entry()) if self.source == "reconfigure" else {}
 
@@ -63,12 +74,17 @@ class Ms3001Flow(XiaomiAccountFlow):
         return {**self._previous(), **getattr(self, "settings", {})}
 
     async def async_step_ms3001(self, user_input=None):
-        await self.async_set_unique_id(UNIQUE_ID)
-        self._abort_if_unique_id_configured()
         return self.async_show_menu(step_id="ms3001", menu_options=["mi_account", "manual"])
 
     async def async_step_ms3001_reconfigure(self, user_input=None):
-        return self.async_show_menu(step_id="reconfigure", menu_options=["sources", "update_binding"])
+        return self.async_show_menu(step_id="reconfigure", menu_options=["sources", "update_binding", "cloud_login"])
+
+    async def async_step_cloud_login(self, user_input=None):
+        config = self._previous()
+        self.fetching_binding = False
+        self.sources = {BLE_ENABLED: bool(config.get(BLE_ENABLED)), CLOUD_ENABLED: True,
+                        UPLOAD: bool(config.get(UPLOAD))}
+        return await self.async_step_login_method()
 
     async def async_step_update_binding(self, user_input=None):
         return self.async_show_menu(step_id="update_binding", menu_options=["mi_account", "manual"])
@@ -76,7 +92,7 @@ class Ms3001Flow(XiaomiAccountFlow):
     async def async_step_mi_account(self, user_input=None):
         self.fetching_binding = True
         self.expected_id = device_id(self._previous())
-        session = await load_session(self.hass)
+        session = await load_session(self.hass, self._scope())
         if session:
             return await self._discover_scales(session)
         return await self.async_step_login_method()
@@ -137,6 +153,12 @@ class Ms3001Flow(XiaomiAccountFlow):
 
     async def _binding_ready(self):
         """The scale and its key are known; adding asks for sources next, reconfiguring keeps them."""
+        if self.source != "reconfigure":
+            did = device_id(self._data())
+            await self.async_set_unique_id(f"xiaomi:{did}")
+            self._abort_if_unique_id_configured()
+            if did in self._already_added():
+                return self.async_abort(reason="already_configured")
         if self.sources is None:
             if self.source != "reconfigure":
                 return await self.async_step_sources()
@@ -147,10 +169,10 @@ class Ms3001Flow(XiaomiAccountFlow):
 
     async def _apply_sources(self):
         if self.read_directory_once:
-            session = self.login_candidate or await load_session(self.hass)
+            session = self.login_candidate or await load_session(self.hass, self._scope())
             if not session:
                 return await self.async_step_mi_account()
-            client = FitnessClient(self.hass, session, lambda: None)
+            client = FitnessClient(self.hass, session, lambda: None, self._scope())
             try:
                 rows = await client.fetch("account/list", {"uid": int(session["uid"]), "did": device_id(self._data())}, retry=False)
                 snapshot = directory_entries(rows, session["uid"], self.hass.config.time_zone)
@@ -161,7 +183,7 @@ class Ms3001Flow(XiaomiAccountFlow):
                 return result
             self.settings = {**getattr(self, "settings", {}), "member_directory_snapshot": snapshot}
             self.read_directory_once = False
-        if self.sources[CLOUD_ENABLED] and not self.login_candidate and not await load_session(self.hass):
+        if self.sources[CLOUD_ENABLED] and not self.login_candidate and not await load_session(self.hass, self._scope()):
             self.fetching_binding = False
             return await self.async_step_login_method()
         return await self._finish()
@@ -185,8 +207,13 @@ class Ms3001Flow(XiaomiAccountFlow):
             return self.async_show_form(step_id="retry_directory", data_schema=vol.Schema({}),
                                         description_placeholders={"reason": reason})
         self.lookup_session = None
+        self.login_candidate = session
         if not self.scales:
             return self.async_abort(reason="no_owned_scales")
+        if self.source != "reconfigure":
+            self.scales = {did: item for did, item in self.scales.items() if did not in self._already_added()}
+            if not self.scales:
+                return self.async_abort(reason="already_configured")
         if len(self.scales) == 1:
             return await self.async_step_choose_scale({"device_id": next(iter(self.scales))})
         return await self.async_step_choose_scale()
@@ -209,11 +236,11 @@ class Ms3001Flow(XiaomiAccountFlow):
         previous, sources = self._previous(), self.sources
         cloud, upload = sources[CLOUD_ENABLED], sources[UPLOAD] and sources[CLOUD_ENABLED]
         if cloud and self.login_candidate:
-            store = Store(self.hass, 1, STORE_SESSION, private=True, atomic_writes=True)
+            store = Store(self.hass, 1, STORE_SESSION + self._scope(), private=True, atomic_writes=True)
             await store.async_save({**(await store.async_load() or {}), **self.login_candidate})
         elif not cloud:
             # Bluetooth only: no sign-in is kept, including one saved while Mi Fitness was on.
-            await async_clear_session(self.hass)
+            await async_clear_session(self.hass, self._scope())
         self.login_candidate = None
         options = {"model": MODEL_XIAOMI, CLOUD_ENABLED: cloud, BLE_ENABLED: sources[BLE_ENABLED], UPLOAD: upload,
                    # Turning uploads on covers weighings from then on, not the whole history.
@@ -222,22 +249,26 @@ class Ms3001Flow(XiaomiAccountFlow):
         data = {**getattr(self, "settings", {}), **options}
         if self.source == "reconfigure":
             return self.async_update_reload_and_abort(self._get_reconfigure_entry(), data_updates=data)
-        return self.async_create_entry(description="scale_ready", title=await i18n.async_text(self.hass, "titles.xiaomi"), data=data)
+        return self.async_create_entry(description="scale_ready", title=f"{await i18n.async_text(self.hass, 'titles.xiaomi')} · {device_id(data)[-4:]}", data=data)
 
     async def async_step_reauth(self, entry_data):
         self.fetching_binding = False
         return await self.async_step_login_method()
 
     async def commit(self, candidate):
-        store = Store(self.hass, 1, STORE_SESSION, private=True, atomic_writes=True)
+        store = Store(self.hass, 1, STORE_SESSION + self._scope(), private=True, atomic_writes=True)
         previous = await store.async_load() or {}
-        if previous.get("uid") and str(previous["uid"]) != str(candidate["uid"]):
+        if not self.fetching_binding and previous.get("uid") and str(previous["uid"]) != str(candidate["uid"]):
             raise LoginError("wrong_account")
         if self.fetching_binding:
             self.login_candidate = candidate
             return await self._discover_scales(candidate)
         reauth = self.source == "reauth"
-        did = device_id(settings(self._get_reauth_entry()) if reauth else self._data())
+        config = settings(self._get_reauth_entry()) if reauth else self._data()
+        uid = (config.get("binding") or {}).get("uid")
+        if uid and str(uid) != str(candidate["uid"]):
+            raise LoginError("wrong_account")
+        did = device_id(config)
         form, key = request_form(candidate, "account/list", {"uid": candidate["uid"], "did": did})
         async with async_get_clientsession(self.hass).post(URL, data=form, headers={"Cookie": candidate["cookies"]},
                 allow_redirects=False, timeout=aiohttp.ClientTimeout(total=20)) as res:

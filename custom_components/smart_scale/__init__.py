@@ -1,7 +1,7 @@
 """Smart Scale: Bluetooth body scales in Home Assistant.
 
-One config entry per brand (registry.py), its scales devices directly under it,
-plus the household members' entry; one folder per scale model under scales/.
+The registry dispatches entries to their model-specific setup. All scales share
+one household entry for history and members.
 """
 from .registry import brand_of
 

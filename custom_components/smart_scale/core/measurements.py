@@ -21,6 +21,7 @@ from .timeline import SIGNAL  # noqa: F401 - re-exported for the scales
 class Measurements:
     def __init__(self, hass):
         self._store = Store(hass, 1, STORE_MEASUREMENTS, private=True, atomic_writes=True)
+        self.dismissed_identities: set[str] = set()
         self.records: list[dict] = []
         # Pending weighings someone dismissed (a guest), from any scale. Only hidden in HA.
         self.ignored: set[str] = set()
@@ -30,11 +31,13 @@ class Measurements:
     async def async_load(self):
         data = (await self._store.async_load()) or {}
         self.records = data.get("records", [])
+        self.dismissed_identities = set(data.get("dismissed_identities", []))
         self.ignored = set(data.get("ignored", []))
         self.assignments = dict(data.get("assignments", {}))
 
     async def _save(self):
         await self._store.async_save({"records": self.records, "ignored": sorted(self.ignored),
+                                      "dismissed_identities": sorted(self.dismissed_identities),
                                       "assignments": self.assignments})
 
     async def async_assign_external(self, weighing_id: str, person_id):
@@ -44,6 +47,11 @@ class Measurements:
         else:
             self.assignments.pop(weighing_id, None)
         await self._save()
+
+    async def async_dismiss_identity(self, identity: str, dismissed: bool):
+        if (identity in self.dismissed_identities) != dismissed:
+            (self.dismissed_identities.add if dismissed else self.dismissed_identities.discard)(identity)
+            await self._save()
 
     async def async_ignore(self, weighing_id: str, ignored: bool = True):
         if (weighing_id in self.ignored) != ignored:

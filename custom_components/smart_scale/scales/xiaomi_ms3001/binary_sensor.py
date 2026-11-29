@@ -4,13 +4,14 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .instance import suffix
 from .config import settings
 from .sensor import STATUS_SIGNAL, bluetooth_status
 
 
 def add_entities(entry, async_add_entities, device=None):
     if settings(entry).get("ble_enabled"):
-        async_add_entities([Connected(device)])
+        async_add_entities([Connected(device, suffix(entry))])
 
 
 class Connected(BinarySensorEntity):
@@ -23,16 +24,19 @@ class Connected(BinarySensorEntity):
     _attr_unique_id = "ms3001_connected"
     entity_id = "binary_sensor.ms3001_connected"
 
-    def __init__(self, device=None):
+    def __init__(self, device=None, scope=""):
+        self.scope = scope
+        self._attr_unique_id = self._attr_unique_id + scope
+        self.entity_id = self.entity_id + scope
         self._attr_device_info = device
 
     async def async_added_to_hass(self):
-        self.async_on_remove(async_dispatcher_connect(self.hass, STATUS_SIGNAL, self.refresh))
+        self.async_on_remove(async_dispatcher_connect(self.hass, STATUS_SIGNAL + self.scope, self.refresh))
         self.refresh()
 
     @callback
     def refresh(self):
-        status = bluetooth_status(self.hass)
+        status = bluetooth_status(self.hass, self.scope)
         self._attr_is_on = bool(status.get("connected"))
         last = status.get("last_session") or {}
         self._attr_extra_state_attributes = {

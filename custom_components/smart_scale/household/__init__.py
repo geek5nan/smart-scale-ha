@@ -19,7 +19,7 @@ _LOGGER = logging.getLogger(__name__)
 PANEL_PATH = "smart-scale"
 STATIC_URL = "/smart_scale_static"
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
-SERVICES = ("list_measurements", "get_measurement", "assign_measurement", "ignore_measurement", "add_member", "update_member", "remove_member", "link_member_identity")
+SERVICES = ("list_measurements", "get_measurement", "assign_measurement", "ignore_measurement", "dismiss_identity", "add_member", "update_member", "remove_member", "link_member_identity", "import_members")
 MEMBER_FIELDS = {
     vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1)),
     vol.Required("sex"): vol.In(["male", "female"]),
@@ -80,15 +80,39 @@ async def register_panel(hass, entry):
     entry.async_on_unload(lambda: frontend.async_remove_panel(hass, PANEL_PATH, warn_if_unknown=False))
 
 
+def _status_entities(entities, device_id) -> dict:
+    """The entities the panel reads a scale's state from: connected, last seen and battery, when it has them."""
+    status = {}
+    for ent in er.async_entries_for_device(entities, device_id):
+        if ent.disabled:
+            continue
+        kind = ent.device_class or ent.original_device_class
+        if ent.domain == "binary_sensor" and kind == "connectivity":
+            status.setdefault("connected", ent.entity_id)
+        elif ent.domain == "sensor" and kind == "battery":
+            status.setdefault("battery", ent.entity_id)
+        elif ent.domain == "sensor" and kind == "timestamp":
+            status.setdefault("last_seen", ent.entity_id)
+    return status
+
+
 def scale_devices(hass):
-    """Device settings destinations, including sleeping scales and excluding household profiles."""
-    registry = dr.async_get(hass)
+    """Every scale with what the panel's settings need: its entry, whether that entry can be
+    reconfigured, and the entities that show its state. Sleeping scales included, household profiles not."""
+    from ..registry import brand_of  # the registry imports this package's brand
+    registry, entities = dr.async_get(hass), er.async_get(hass)
     devices = {}
     for entry in hass.config_entries.async_entries(DOMAIN):
         if model(entry) == MODEL_HOUSEHOLD:
             continue
+        brand = brand_of(entry)
+        reconfigurable = bool(brand.reconfigure_step)
         for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
-            devices[device.id] = {"id": device.id, "name": device.name_by_user or device.name or entry.title}
+            keys = {key for domain, key in device.identifiers if domain == DOMAIN}
+            removal = brand.panel_removal(entry, keys) if brand.panel_removal else None
+            devices[device.id] = {"id": device.id, "name": device.name_by_user or device.name or entry.title,
+                                  "model": device.model or "", "entry_id": entry.entry_id,
+                                  "removal": removal, "reconfigurable": reconfigurable, "status": _status_entities(entities, device.id)}
     return sorted(devices.values(), key=lambda item: (item["name"].casefold(), item["id"]))
 
 
@@ -105,6 +129,7 @@ def register_services(hass, people, store, announcer):
             rows = [w for w in rows if w["pending"] and not w["ignored"]]
         sources = {name: source.info() for name, source in timeline.sources(hass).items() if source.info}
         return {"measurements": rows[-call.data["limit"]:],
+                "dismissed_identities": sorted(store.dismissed_identities),
                 "people": people.choices(),
                 "members": {pid: dict(p) for pid, p in people.people.items()},
                 "sources": sources, "scales": scale_devices(hass)}
@@ -150,6 +175,21 @@ def register_services(hass, people, store, announcer):
             record = store.get(weighing["id"]) or {}
             details = {key: record.get(key) for key in ("impedance", "quality", "match", "profile_written", "battery", "scale")}
         return {"measurement": weighing, "details": details}
+
+    async def dismiss_identity(call):
+        identity = call.data["identity"]
+        if call.data["dismissed"]:
+            if identity not in store.dismissed_identities and not any(
+                w.get("ms3001_identity") == identity and not w["pending"] and not w["person"]
+                for w in timeline.weighings(hass, people)
+            ):
+                raise error("weighing_not_found")
+        await store.async_dismiss_identity(identity, call.data["dismissed"])
+
+    async_register_admin_service(hass, DOMAIN, "dismiss_identity", dismiss_identity, vol.Schema({
+        vol.Required("identity"): vol.All(str, vol.Length(min=1)),
+        vol.Required("dismissed"): bool,
+    }))
 
     async def ignore_measurement(call):
         weighing = find(call.data["measurement_id"])
@@ -287,6 +327,27 @@ def register_member_services(hass, entry, people):
         member_id = await people.async_add(name, data)
         changed()
         return {"member_id": member_id}
+
+    async def import_members(call):
+        profiles = []
+        for row in call.data["members"]:
+            try:
+                profile = people_mod.clean({**row, "male": row["sex"] == "male"})
+            except ValueError as exc:
+                raise error("invalid_profile") from exc
+            profiles.append((row["identity"], row["name"], profile))
+        created = await people.async_import(call.data["provider"], profiles)
+        if created:
+            changed()
+        return {"created": created, "skipped": len(profiles) - created}
+
+    profile_fields = {key: value for key, value in MEMBER_FIELDS.items() if key not in ("identity_links", "ms3001_person")}
+    async_register_admin_service(hass, DOMAIN, "import_members", import_members, vol.Schema({
+        vol.Required("provider"): vol.All(str, vol.Match(r"^[a-z][a-z0-9_]*$")),
+        vol.Required("members"): vol.All([{
+            **profile_fields, vol.Required("identity"): vol.All(str, vol.Strip, vol.Length(min=1)),
+        }], vol.Length(min=1)),
+    }), supports_response=SupportsResponse.ONLY)
 
     async def update_member(call):
         member_id = known(call.data["member_id"])

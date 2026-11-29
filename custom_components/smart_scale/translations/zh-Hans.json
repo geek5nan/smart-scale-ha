@@ -29,7 +29,8 @@
         "description": "[打开体脂秤面板](/smart-scale)，在右上角「设置」管理称重数据与成员导入。\n\n要添加其他设备，请关闭此窗口，在 Smart Scale 集成页选择「添加条目」。",
         "menu_options": {
           "sources": "称重数据与成员导入",
-          "update_binding": "更新这台秤的蓝牙密钥"
+          "update_binding": "更新这台秤的蓝牙密钥",
+          "cloud_login": "登录运动健康并启用云端同步"
         }
       },
       "afu_confirm": {
@@ -77,15 +78,15 @@
         "title": "称重数据与成员导入",
         "description": "选择 HA 如何接收这台秤的记录。蓝牙直读和运动健康同步至少开启一项。",
         "data": {
-          "ble_enabled": "蓝牙直读",
-          "cloud_enabled": "同步小米运动健康",
-          "upload_to_mi_fitness": "上传到小米运动健康",
+          "ble_enabled": "通过蓝牙接收称重",
+          "cloud_enabled": "从小米运动健康补录称重",
+          "upload_to_mi_fitness": "把新测的体成分报告存到小米运动健康",
           "read_directory_once": "读取一次小米运动健康成员名单"
         },
         "data_description": {
-          "ble_enabled": "上秤几秒后由 HA 直接读到体重和阻抗，不经过云端。需要秤附近有 HA 的蓝牙适配器或 ESPHome 蓝牙代理。",
-          "cloud_enabled": "每 30 分钟从小米运动健康补回蓝牙没收到的称重（秤通过 Wi-Fi 上传的）。在 HA 里指定称重属于谁时，也会尽量同步到运动健康。需要保存小米登录。",
-          "upload_to_mi_fitness": "把只有 HA 收到、运动健康里没有的称重传上去，让手机 App 里的记录也完整。从开启这一刻起生效，不补传以前的。需要同步小米运动健康。",
+          "ble_enabled": "称重时，HA 通过附近的蓝牙适配器或代理接收记录。手机可以不开 App。",
+          "cloud_enabled": "HA 保存小米登录，每 30 分钟检查一次，把 App 已有、HA 缺少的称重加入历史。 在 HA 手动认领时，也会尝试更新云端归属。",
+          "upload_to_mi_fitness": "开启后，如果 HA 通过蓝牙收到了新报告、秤认出了成员并测到了阻抗，HA 会把 App 缺少的报告存到该成员名下。 先勾选「从小米运动健康补录称重」，以便 HA 核对 App 已有的记录。",
           "read_directory_once": "在 HA 中保留成员姓名、身份和可用的出生年月、身高及性别，供你选择添加或关联。只用蓝牙也可以勾选。"
         }
       },
@@ -131,7 +132,7 @@
       "different_device": "此配置项已关联另一设备 ID，请保留原 ID。",
       "qr_expired": "二维码已过期或扫码被取消，请重新获取",
       "expired_pass": "小米账号登录已失效，请重新登录",
-      "no_source": "至少选一项：蓝牙直读或同步小米运动健康。",
+      "no_source": "至少选一种方式，让 HA 能收到称重记录。",
       "afu_not_found": "没有找到阿福秤。请确认有人站在秤上、屏幕亮着，并且附近有 HA 的蓝牙代理，然后再提交。",
       "directory_read_failed": "成员名单读取失败，可重试或取消勾选后继续。"
     },
@@ -253,11 +254,23 @@
   "services": {
     "read_scale_members": {
       "name": "读取秤内成员",
-      "description": "等待小米八电极体脂秤唤醒，经蓝牙读取成员编号尾号，并标出本人。秤逐个返回编号，未收到编号时无法判断名单为空。"
+      "description": "等待小米八电极体脂秤唤醒，经蓝牙读取成员编号尾号，并标出本人。秤逐个返回编号，未收到编号时无法判断名单为空。",
+      "fields": {
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
     },
     "sync_mi_fitness": {
       "name": "从小米运动健康补回称重",
-      "description": "读取运动健康中这台小米八电极体脂秤最近的记录和一周内的待认领项，补进 HA 历史。蓝牙已收到的称重按阻抗和体重去重。启用运动健康时每 30 分钟自动执行一次。"
+      "description": "读取运动健康中这台小米八电极体脂秤最近的记录和一周内的待认领项，补进 HA 历史。蓝牙已收到的称重按阻抗和体重去重。启用运动健康时每 30 分钟自动执行一次。",
+      "fields": {
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
     },
     "upload_weighing": {
       "name": "上传 HA 收到的称重到小米运动健康",
@@ -268,12 +281,22 @@
         },
         "person_id": {
           "name": "运动健康成员标识"
+        },
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
         }
       }
     },
     "list_claims": {
       "name": "读取小米待认领列表",
-      "description": "读取本台秤的云端待认领项和可选家庭成员。"
+      "description": "读取本台秤的云端待认领项和可选家庭成员。",
+      "fields": {
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
     },
     "claim_member": {
       "name": "认领到成员",
@@ -290,12 +313,22 @@
         },
         "weight": {
           "name": "待认领体重（kg）"
+        },
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
         }
       }
     },
     "list_virtual_members": {
       "name": "查询小米虚拟成员",
-      "description": "读取当前可管理的云端虚拟成员。"
+      "description": "读取当前可管理的云端虚拟成员。",
+      "fields": {
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
     },
     "add_virtual_member": {
       "name": "新增小米虚拟成员",
@@ -315,6 +348,10 @@
         },
         "target_kg": {
           "name": "目标体重（kg）"
+        },
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
         }
       }
     },
@@ -330,6 +367,10 @@
         },
         "name": {
           "name": "新姓名"
+        },
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
         }
       }
     },
@@ -342,6 +383,10 @@
         },
         "expected_name": {
           "name": "当前姓名"
+        },
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
         }
       }
     },
@@ -457,11 +502,78 @@
     },
     "list_xiaomi_household_identities": {
       "name": "查看可关联的小米成员",
-      "description": "读取可用于家庭成员关联的账号本人及虚拟成员。"
+      "description": "读取可用于家庭成员关联的账号本人及虚拟成员。",
+      "fields": {
+        "weight_for": {
+          "name": "查询最近体重的成员身份"
+        },
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
     },
     "link_member_identity": {
       "name": "关联成员的平台身份",
       "description": "把一个平台身份关联到已有家庭成员。"
+    },
+    "read_bluetooth_binding": {
+      "name": "查看蓝牙绑定资料",
+      "description": "查看绑定状态，管理员可手动导出绑定资料。",
+      "fields": {
+        "entry_id": {
+          "name": "秤配置条目"
+        },
+        "reveal": {
+          "name": "包含密钥"
+        }
+      }
+    },
+    "mi_fitness_account_status": {
+      "name": "查看此秤保存的登录状态",
+      "description": "查看此秤保存的登录状态。",
+      "fields": {
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
+    },
+    "mi_fitness_sign_out": {
+      "name": "退出此秤的运动健康账号",
+      "description": "退出此秤的运动健康账号。",
+      "fields": {
+        "entry_id": {
+          "name": "体脂秤",
+          "description": "选择要操作的体脂秤。"
+        }
+      }
+    },
+    "import_members": {
+      "name": "批量导入成员",
+      "description": "根据云平台身份创建本地家庭成员。",
+      "fields": {
+        "provider": {
+          "name": "云平台",
+          "description": "云平台"
+        },
+        "members": {
+          "name": "成员资料列表",
+          "description": "成员资料列表"
+        }
+      }
+    },
+    "dismiss_identity": {
+      "name": "管理身份关联提醒",
+      "description": "隐藏或恢复未关联身份的待处理提醒。",
+      "fields": {
+        "identity": {
+          "name": "小米身份"
+        },
+        "dismissed": {
+          "name": "忽略提醒"
+        }
+      }
     }
   },
   "device_automation": {

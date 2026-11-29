@@ -12,14 +12,17 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt
 
+from ...core.entry_actions import register
+from .instance import suffix
 from ...vendors.xiaomi.members import create_member, create_profile, rename_member, remove_member, virtual
 from . import cloud_sync
 from .composition import calculate
 from .binding import device_id
 from .claims import claim, selected_member, upload as upload_weighing
 from .history import DOMAIN as HISTORY
-from .config import UPLOAD, UPLOAD_SINCE, settings
+from .config import CLOUD_STATUS, UPLOAD, UPLOAD_SINCE, settings
 from ...vendors.xiaomi.fitness import MutationRejected, SessionExpired, member_directory, pending_rows
 from ...vendors.xiaomi.session import FitnessClient, load_session
 from ...const import DOMAIN as SERVICES
@@ -34,23 +37,26 @@ SYNC_INTERVAL = timedelta(minutes=30)
 async def setup(hass, entry, ingest=None):
     config = settings(entry)
     did = device_id(config)
-    session = await load_session(hass)
+    scope = suffix(entry)
+    session = await load_session(hass, scope)
     if not session:
         raise ConfigEntryAuthFailed("Sign in to Mi Fitness")
-    store = Store(hass, 1, DOMAIN + ".results", private=True, atomic_writes=True)
+    store = Store(hass, 1, DOMAIN + ".results" + scope, private=True, atomic_writes=True)
     saved = await store.async_load() or {"by_time": {}, "latest": {}}
-    hass.data[DOMAIN] = saved
+    hass.data[DOMAIN + scope] = saved
     lock = asyncio.Lock()
-    journal = Store(hass, 1, DOMAIN + ".claims", private=True, atomic_writes=True)
+    journal = Store(hass, 1, DOMAIN + ".claims" + scope, private=True, atomic_writes=True)
     # Kept apart from claim receipts: those are replayed into the archive as Mi Fitness records,
     # while an upload's weighing is already there as a Bluetooth report.
-    upload_journal = Store(hass, 1, DOMAIN + ".uploads", private=True, atomic_writes=True)
+    upload_journal = Store(hass, 1, DOMAIN + ".uploads" + scope, private=True, atomic_writes=True)
     uploading = bool(config.get(UPLOAD))
 
     receipts = await journal.async_load() or {}
-    completed = hass.data["ms3001_completed_claims"] = {k:r for k,r in receipts.items() if r.get("stage") == "done"}
+    completed = hass.data["ms3001_completed_claims" + scope] = {k:r for k,r in receipts.items() if r.get("stage") == "done"}
 
-    client = FitnessClient(hass, session, lambda: entry.async_start_reauth(hass))
+    # What the panel shows about the cloud side; kept in memory only, rebuilt on every setup.
+    status = hass.data[CLOUD_STATUS + scope] = {"account": str(session.get("uid", ""))[-4:] or None, "last_sync": None, "error": None}
+    client = FitnessClient(hass, session, lambda: entry.async_start_reauth(hass), scope)
     fetch = client.fetch
 
     async def device_serial():
@@ -87,8 +93,8 @@ async def setup(hass, entry, ingest=None):
             await store.async_save(updated)
             saved.update(updated)
             hass.bus.async_fire(SERVICES + "_members_changed", {"members": choices(directory)})
-            async_dispatcher_send(hass, DOMAIN + "_directory")
-            async_dispatcher_send(hass, DOMAIN + "_updated")
+            async_dispatcher_send(hass, DOMAIN + "_directory" + scope)
+            async_dispatcher_send(hass, DOMAIN + "_updated" + scope)
         return directory
 
     def choices(directory):
@@ -127,7 +133,7 @@ async def setup(hass, entry, ingest=None):
                     rows, account = await rename_member(fetch, read_members, session["uid"], account,
                                                         call.data["expected_name"], name)
                 else:
-                    receipts = Store(hass, 1, DOMAIN + ".member_creations", private=True, atomic_writes=True)
+                    receipts = Store(hass, 1, DOMAIN + ".member_creations" + scope, private=True, atomic_writes=True)
                     rows, account = await create_member(fetch, read_members, session["uid"],
                         create_profile(call.data, hass.config.time_zone), await receipts.async_load() or {}, receipts.async_save)
                 directory = await refresh_members(rows)
@@ -167,7 +173,7 @@ async def setup(hass, entry, ingest=None):
         async with lock:
             stamp = call.data["measured_ms"]
             key = str(stamp)
-            records = hass.data.get("ms3001_history", {}).get("archive", {}).get("records", {})
+            records = hass.data.get("ms3001_history" + scope, {}).get("archive", {}).get("records", {})
             local = records.get(key, {})
             pages = await journal.async_load() or {}
             async def persist(value):
@@ -189,25 +195,25 @@ async def setup(hass, entry, ingest=None):
             except (aiohttp.ClientError, TimeoutError) as exc:
                 raise error("mi_fitness_no_result") from exc
             completed[key] = pages[key]
-            async_dispatcher_send(hass, "ms3001_claims_updated")
+            async_dispatcher_send(hass, "ms3001_claims_updated" + scope)
             return result
 
-    async_dispatcher_send(hass, DOMAIN + "_directory")
-    hass.services.async_register(SERVICES, "list_virtual_members", virtual_members, schema=vol.Schema({}),
+    async_dispatcher_send(hass, DOMAIN + "_directory" + scope)
+    register(hass, entry, "list_virtual_members", virtual_members, schema=vol.Schema({}),
                                  supports_response=SupportsResponse.ONLY)
-    hass.services.async_register(SERVICES, "add_virtual_member", save_virtual_member, schema=vol.Schema({
+    register(hass, entry, "add_virtual_member", save_virtual_member, schema=vol.Schema({
         vol.Required("name"): str, vol.Required("sex"): vol.In([1, 2]), vol.Required("birthday"): str,
         vol.Required("height"): int, vol.Required("target_kg"): vol.Coerce(float),
     }), supports_response=SupportsResponse.ONLY)
-    hass.services.async_register(SERVICES, "remove_virtual_member", save_virtual_member, schema=vol.Schema({
+    register(hass, entry, "remove_virtual_member", save_virtual_member, schema=vol.Schema({
         vol.Required("person_id"): str, vol.Required("expected_name"): str,
     }), supports_response=SupportsResponse.ONLY)
-    hass.services.async_register(SERVICES, "rename_virtual_member", save_virtual_member, schema=vol.Schema({
+    register(hass, entry, "rename_virtual_member", save_virtual_member, schema=vol.Schema({
         vol.Required("name"): str, vol.Required("person_id"): str, vol.Required("expected_name"): str,
     }), supports_response=SupportsResponse.ONLY)
-    hass.services.async_register(SERVICES, "list_claims", list_claims, schema=vol.Schema({}),
+    register(hass, entry, "list_claims", list_claims, schema=vol.Schema({}),
                                  supports_response=SupportsResponse.ONLY)
-    hass.services.async_register(SERVICES, "claim_member", claim_member, schema=vol.Schema({
+    register(hass, entry, "claim_member", claim_member, schema=vol.Schema({
         vol.Required("measured_ms"): int, vol.Required("claim_id"): str,
         vol.Required("person_id"): str, vol.Required("weight"): vol.Coerce(float),
     }), supports_response=SupportsResponse.ONLY)
@@ -268,7 +274,7 @@ async def setup(hass, entry, ingest=None):
 
     async def upload_identified(now_ms):
         """Weighings the scale attributed to a member of this account, read over Bluetooth only."""
-        archive = hass.data.get(HISTORY, {}).get("archive", {})
+        archive = hass.data.get(HISTORY + scope, {}).get("archive", {})
         since = max(config.get(UPLOAD_SINCE) or now_ms, now_ms - cloud_sync.UPLOAD_DAYS * 86_400_000)
         done = 0
         for key, observation in cloud_sync.upload_candidates(archive, since)[:5]:
@@ -293,7 +299,7 @@ async def setup(hass, entry, ingest=None):
         if not user or not user.is_admin:
             raise error("admin_required")
         key = str(call.data["measured_ms"])
-        observation = hass.data.get(HISTORY, {}).get("archive", {}).get("bluetooth", {}).get(key)
+        observation = hass.data.get(HISTORY + scope, {}).get("archive", {}).get("bluetooth", {}).get(key)
         if observation is None or observation.get("cloud_id"):
             raise error("upload_not_eligible")
         directory = saved.get("directory") or await refresh_members()
@@ -310,13 +316,22 @@ async def setup(hass, entry, ingest=None):
         return {"uploaded": True}
 
     if uploading:
-        hass.services.async_register(SERVICES, "upload_weighing", upload_now, schema=vol.Schema({
+        register(hass, entry, "upload_weighing", upload_now, schema=vol.Schema({
             vol.Required("measured_ms"): int, vol.Required("person_id"): str,
         }), supports_response=SupportsResponse.OPTIONAL)
 
-    async def sync_quietly(*_):
+    async def sync_recorded():
         try:
             result = await sync()
+        except Exception as exc:
+            status["error"] = type(exc).__name__
+            raise
+        status.update(last_sync=dt.utcnow().isoformat(), error=None)
+        return result
+
+    async def sync_quietly(*_):
+        try:
+            result = await sync_recorded()
             if result["changed"]:
                 logging.getLogger(__name__).info("Filled in %s MS3001 weighings from Mi Fitness", result["changed"])
         except (HomeAssistantError, SessionExpired, ValueError, KeyError, aiohttp.ClientError, TimeoutError) as exc:
@@ -324,11 +339,11 @@ async def setup(hass, entry, ingest=None):
 
     async def sync_now(call):
         try:
-            return await sync()
+            return await sync_recorded()
         except (SessionExpired, ValueError, KeyError, aiohttp.ClientError, TimeoutError) as exc:
             raise error("sync_failed") from exc
 
-    hass.services.async_register(SERVICES, "sync_mi_fitness", sync_now, schema=vol.Schema({}),
+    register(hass, entry, "sync_mi_fitness", sync_now, schema=vol.Schema({}),
                                  supports_response=SupportsResponse.OPTIONAL)
 
     async def start():
@@ -339,12 +354,7 @@ async def setup(hass, entry, ingest=None):
     entry.async_on_unload(async_track_time_interval(hass, sync_quietly, SYNC_INTERVAL))
 
 
-def unload(hass):
-    for service in ("list_virtual_members", "add_virtual_member", "rename_virtual_member", "remove_virtual_member"):
-        hass.services.async_remove(SERVICES, service)
-    hass.services.async_remove(SERVICES, "list_claims")
-    hass.services.async_remove(SERVICES, "claim_member")
-    hass.services.async_remove(SERVICES, "sync_mi_fitness")
-    hass.services.async_remove(SERVICES, "upload_weighing")
-    hass.data.pop("ms3001_completed_claims", None)
-    hass.data.pop(DOMAIN, None)
+def unload(hass, scope=""):
+    hass.data.pop("ms3001_completed_claims" + scope, None)
+    hass.data.pop(CLOUD_STATUS + scope, None)
+    hass.data.pop(DOMAIN + scope, None)
