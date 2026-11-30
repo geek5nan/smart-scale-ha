@@ -31,7 +31,8 @@ WAKE_GAP_S = 15       # awake, the scale advertises about twice a second; a long
 RETRY_S = 3           # a session without a report is retried while the scale keeps advertising
 ROUTE_POLL_S = 0.25   # how often to look for HA's connectable route after the first packet of a wake
 ROUTE_WAIT_S = 3      # how long to look before waiting for the next packet instead
-MAX_ATTEMPTS = 3      # sessions started per wake
+MAX_ATTEMPTS = 3      # sessions in a round of retries
+ROUND_PAUSE_S = 60    # the pause after a round without a report while the scale keeps advertising
 STATUS_EVERY_S = 30   # last-seen and signal updates while the scale keeps advertising
 
 
@@ -45,6 +46,10 @@ class Wake:
 
     A weak proxy may pass on only one packet every few seconds, so a retry also
     starts from a timer once the scale has advertised since the session ended.
+
+    The scale can keep advertising for minutes after a missed weighing, so a
+    round of MAX_ATTEMPTS sessions without a report is followed by a pause, not
+    by giving up until it sleeps.
     """
 
     def __init__(self):
@@ -76,7 +81,12 @@ class Wake:
 
     def ended(self, now, failed):
         self.last = self.ended_at = now
-        self.retry_at = now + RETRY_S if failed else None
+        if not failed:
+            self.retry_at = None
+        elif self.attempts >= MAX_ATTEMPTS:
+            self.attempts, self.retry_at = 0, now + ROUND_PAUSE_S
+        else:
+            self.retry_at = now + RETRY_S
 
     def due(self, now) -> bool:
         """True when the retry time has come and the scale has advertised since the session ended."""
@@ -235,7 +245,7 @@ def setup(hass, entry, binding, ingest):
             update_status(connected=False, last_session={
                 "at": dt.utcnow().isoformat(), "received": received, "error": outcome})
             if not received and HISTORY + scope in hass.data:   # not while the entry unloads
-                schedule(RETRY_S, retry, device.address)
+                schedule(wake.retry_at - hass.loop.time(), retry, device.address)
 
     def schedule(delay, action, *args):
         nonlocal timer

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from custom_components.smart_scale.scales.xiaomi_ms3001 import ble_input
 from custom_components.smart_scale.scales.xiaomi_ms3001.ble_input import (
-    MAX_ATTEMPTS, RETRY_S, ROUTE_POLL_S, ROUTE_WAIT_S, WAKE_GAP_S, Wake)
+    MAX_ATTEMPTS, RETRY_S, ROUND_PAUSE_S, ROUTE_POLL_S, ROUTE_WAIT_S, WAKE_GAP_S, Wake)
 from custom_components.smart_scale.scales.xiaomi_ms3001.history import DOMAIN as HISTORY
 
 MAC = "02:00:00:00:00:01"
@@ -45,7 +45,7 @@ class WakeTest(unittest.TestCase):
         wake = Wake()
         starts = []
         t = 0.0
-        while t < 120:
+        while t < ROUND_PAUSE_S:
             if wake.advert(t):
                 starts.append(t)
                 wake.ended(t + 4, failed=True)   # e.g. the connection could not be established
@@ -53,6 +53,20 @@ class WakeTest(unittest.TestCase):
             t += 0.5
         self.assertEqual(len(starts), MAX_ATTEMPTS)
         self.assertTrue(all(b - a >= RETRY_S for a, b in zip(starts, starts[1:])))
+
+    def test_after_a_round_without_a_report_the_scale_gets_another_round(self):
+        wake = Wake()
+        starts = []
+        t = 0.0
+        while t < 2 * ROUND_PAUSE_S:
+            if wake.advert(t):
+                starts.append(t)
+                wake.ended(t + 4, failed=True)
+                t += 4
+            t += 0.5
+        self.assertGreater(len(starts), MAX_ATTEMPTS)
+        first, second = starts[:MAX_ATTEMPTS], starts[MAX_ATTEMPTS]
+        self.assertGreaterEqual(second - (first[-1] + 4), ROUND_PAUSE_S)
 
     def test_a_retry_is_due_only_after_the_scale_advertised_again(self):
         wake = Wake()
@@ -225,6 +239,24 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         await self.advance(3 + RETRY_S)
         self.assertEqual(self.sessions, [0, 3 + RETRY_S])
         await self.finish_session(10)
+
+    async def test_a_new_round_starts_on_time_after_the_pause(self):
+        self.ending = "dropped"
+        t = 0
+        for _ in range(MAX_ATTEMPTS):                    # three sessions that drop before a report
+            await self.packet(t)
+            await self.finish_session(t + 3)
+            await self.packet(t + 4)
+            t += 3 + RETRY_S
+            await self.advance(t)
+        self.assertEqual(len(self.sessions), MAX_ATTEMPTS)
+        last_end = self.clock - RETRY_S
+        for at in range(int(last_end) + 5, int(last_end + ROUND_PAUSE_S), 5):
+            await self.packet(at)                        # still advertising during the pause
+        self.assertEqual(len(self.sessions), MAX_ATTEMPTS)
+        await self.advance(last_end + ROUND_PAUSE_S)
+        self.assertEqual(self.sessions[-1], last_end + ROUND_PAUSE_S)
+        await self.finish_session(last_end + ROUND_PAUSE_S + 3)
 
     async def test_no_retry_when_the_scale_went_quiet(self):
         self.ending = "dropped"
