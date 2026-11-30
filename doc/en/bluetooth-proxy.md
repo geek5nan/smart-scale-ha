@@ -60,13 +60,13 @@ external_components:   # for the Xiaomi scale
     components: [bluetooth_connection]
 ```
 
-In the proxy's log, the Xiaomi scale's second failed attempt shows `Link not established at FAST twice, next attempt uses MEDIUM`, and the next one shows `Opening with MEDIUM parameters` followed by `Connection open`. This happens once after each restart of the proxy, so the first weighing after one takes about half a minute to reach HA; later ones connect at once.
+In the proxy's log, the Xiaomi scale's second failed attempt shows `Link not established at FAST twice, next attempt uses MEDIUM`, and the next one shows `Opening with MEDIUM parameters` followed by `Connection open`. This happens once after each restart of the proxy, so the first connection after one takes 30–40 seconds. If you step off before it opens, that weighing does not reach HA; weigh again and it connects within seconds.
 
 ## Adding it to HA
 
 Once the board is on Wi-Fi, go to Settings > Devices & services; it shows up under Discovered. Click Add. HA then uses it for nearby Bluetooth devices automatically; there is nothing else to set up.
 
-To check it works, stand on the scale and look at the advertisement monitor under Settings > Devices & services > Bluetooth. The Xiaomi scale appears as `Xiaomi 8-Electrode Scale`; the AFU scale as `AFU-WL-TZ-A1` or just a Bluetooth address. A signal stronger than -85 dBm is reliable.
+To check it works, stand on the scale and look at the advertisement monitor under Settings > Devices & services > Bluetooth. The Xiaomi scale appears as `Xiaomi 8-Electrode Scale`; the AFU scale as `AFU-WL-TZ-A1` or just a Bluetooth address. For the Xiaomi scale, aim for -80 dBm or stronger: its login takes several exchanges, so it is the first to suffer from a weak signal. The AFU scale still works around -85 dBm.
 
 ## FAQ
 
@@ -75,6 +75,23 @@ A scale accepts only one connection at a time. Close the Mi Fitness app on your 
 
 **The Xiaomi scale is seen but never connects, and the proxy log repeats `0x3e` and `Connection open failed, status=133`?**
 The proxy runs stock firmware. Build it yourself with the `external_components` block above.
+
+**I weighed on the Xiaomi scale, its Bluetooth icon keeps blinking, and HA got nothing?**
+The weighing was over before the connection opened, which is typical for the first weighing after the proxy restarts (see above). Weigh again. HA keeps reconnecting for a few minutes while the scale stays awake, so the next weighing is recorded.
+
+**The Xiaomi scale connects but drops, or the signal is weak?**
+Move the proxy closer, with no wall or metal between it and the scale; that helps both directions. You can also raise the proxy's Bluetooth transmit power, which helps the scale hear the proxy. On an ESP32-C6 the default is +9 dBm and the maximum +20 dBm:
+
+```yaml
+esp32:
+  variant: esp32c6
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_BT_LE_DFT_TX_POWER_LEVEL_P20: y   # +20 dBm; P15 or P18 with a high-gain antenna
+```
+
+The signal HA shows is how well the proxy hears the scale, so it does not change with this setting. Other ESP32 chips use different options. Keep transmit power plus antenna gain within your local limit (20 dBm EIRP in China and the EU).
 
 **The AFU scale says it's connected, but HA gets nothing?**
 Power-cycle the Bluetooth proxy.
