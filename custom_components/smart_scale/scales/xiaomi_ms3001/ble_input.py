@@ -183,7 +183,10 @@ def setup(hass, entry, binding, ingest):
     register(hass, entry, "read_scale_members", members.read, admin=True, supports_response=SupportsResponse.ONLY)
 
     def update_status(**fields):
-        hass.data[HISTORY + scope].setdefault("bluetooth_status", {}).update(fields)
+        data = hass.data.get(HISTORY + scope)
+        if data is None:   # the entry is unloading and took its status with it
+            return
+        data.setdefault("bluetooth_status", {}).update(fields)
         async_dispatcher_send(hass, STATUS_SIGNAL + scope)
 
     async def run(device):
@@ -199,15 +202,19 @@ def setup(hass, entry, binding, ingest):
             await collect(device, binding, counted, members, on_battery=lambda level: update_status(battery=level),
                           on_connected=lambda: update_status(connected=True))
         except SessionError as exc:
-            # Waiting in "ready" until the scale sleeps is how a normal session ends.
-            outcome = None if received and "during ready" in str(exc) else str(exc)
-            if outcome:
+            text = str(exc)
+            # Waiting in "ready" until the timeout is how a session ends while the scale stays awake,
+            # also when the weighing was over before the connection opened.
+            if not (text.startswith("wait during ready") or (received and "during ready" in text)):
+                outcome = text
                 _LOG.warning("MS3001 Bluetooth session ended: %s", exc)
         except Exception as exc:
             outcome = type(exc).__name__
             _LOG.warning("MS3001 Bluetooth session ended (%s)", outcome)
         finally:
-            wake.ended(hass.loop.time(), failed=outcome is not None and not received)
+            # Without a report, connect again while the scale stays awake: someone may step on it
+            # again, or the link dropped before the report.
+            wake.ended(hass.loop.time(), failed=not received)
             update_status(connected=False, last_session={
                 "at": dt.utcnow().isoformat(), "received": received, "error": outcome})
 
