@@ -82,7 +82,8 @@ async def setup(hass, entry, ingest=None):
     async def refresh_members(rows=None):
         if rows is None:
             rows = await read_members()
-        directory = member_directory(rows, session["members"], session["uid"])
+        # A sign-in saved while fetching the binding has no imported mapping yet.
+        directory = member_directory(rows, session.get("members", []), session["uid"])
         if directory != saved.get("directory"):
             names = {p["id"]: p["name"] for p in directory}
             def renamed(result):

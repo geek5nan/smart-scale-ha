@@ -237,7 +237,8 @@ class Ms3001Flow(XiaomiAccountFlow):
         cloud, upload = sources[CLOUD_ENABLED], sources[UPLOAD] and sources[CLOUD_ENABLED]
         if cloud and self.login_candidate:
             store = Store(self.hass, 1, STORE_SESSION + self._scope(), private=True, atomic_writes=True)
-            await store.async_save({**(await store.async_load() or {}), **self.login_candidate})
+            previous = await store.async_load() or {}
+            await store.async_save({**previous, **self.login_candidate, "members": previous.get("members", [])})
         elif not cloud:
             # Bluetooth only: no sign-in is kept, including one saved while Mi Fitness was on.
             await async_clear_session(self.hass, self._scope())
