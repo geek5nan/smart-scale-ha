@@ -28,7 +28,9 @@ class SessionError(Exception):
 
 
 WAKE_GAP_S = 15       # awake, the scale advertises about twice a second; a longer silence means it slept
-RETRY_S = 10          # a failed session is retried while the scale keeps advertising
+RETRY_S = 3           # a session without a report is retried while the scale keeps advertising
+ROUTE_POLL_S = 0.25   # how often to look for HA's connectable route after the first packet of a wake
+ROUTE_WAIT_S = 3      # how long to look before waiting for the next packet instead
 MAX_ATTEMPTS = 3      # sessions started per wake
 STATUS_EVERY_S = 30   # last-seen and signal updates while the scale keeps advertising
 
@@ -40,22 +42,27 @@ class Wake:
     advertisement it had before it slept, until HA's five-minute availability check
     has dropped it. So every packet is watched here, and a silence longer than
     WAKE_GAP_S marks a new wake.
+
+    A weak proxy may pass on only one packet every few seconds, so a retry also
+    starts from a timer once the scale has advertised since the session ended.
     """
 
     def __init__(self):
         self.last = None       # the last advertisement, or the end of the last session
+        self.heard = None      # the last advertisement
+        self.ended_at = None
         self.attempts = 0
         self.retry_at = None   # None while a session runs or after one succeeded
 
     def seen(self, now):
         """An advertisement while a session runs."""
-        self.last = now
+        self.last = self.heard = now
 
     def advert(self, now) -> bool:
         """True when this advertisement should start a session."""
         if self.last is None or now - self.last > WAKE_GAP_S:
             self.attempts, self.retry_at = 0, now
-        self.last = now
+        self.last = self.heard = now
         if self.retry_at is None or now < self.retry_at or self.attempts >= MAX_ATTEMPTS:
             return False
         self.attempts += 1
@@ -68,8 +75,17 @@ class Wake:
         self.retry_at = now + 1
 
     def ended(self, now, failed):
-        self.last = now
+        self.last = self.ended_at = now
         self.retry_at = now + RETRY_S if failed else None
+
+    def due(self, now) -> bool:
+        """True when the retry time has come and the scale has advertised since the session ended."""
+        if (self.retry_at is None or now < self.retry_at or self.attempts >= MAX_ATTEMPTS
+                or self.heard is None or self.heard <= self.ended_at):
+            return False
+        self.attempts += 1
+        self.retry_at = None
+        return True
 
 
 BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb"  # the standard GATT Battery Level, if the scale has one
@@ -176,6 +192,7 @@ def setup(hass, entry, binding, ingest):
     mac = raw_mac[::-1]
     address = ":".join(f"{b:02X}" for b in raw_mac)
     task = None
+    timer = None   # a pending route lookup or retry
     wake = Wake()
     status_at = None
     members = MemberQuery(binding[0])
@@ -217,10 +234,43 @@ def setup(hass, entry, binding, ingest):
             wake.ended(hass.loop.time(), failed=not received)
             update_status(connected=False, last_session={
                 "at": dt.utcnow().isoformat(), "received": received, "error": outcome})
+            if not received and HISTORY + scope in hass.data:   # not while the entry unloads
+                schedule(RETRY_S, retry, device.address)
+
+    def schedule(delay, action, *args):
+        nonlocal timer
+        cancel_timer()
+        timer = hass.loop.call_later(delay, action, *args)
+
+    def cancel_timer():
+        nonlocal timer
+        if timer is not None:
+            timer.cancel()
+            timer = None
+
+    def connect(address, deadline):
+        """Start a session once HA has a connectable route to the scale."""
+        nonlocal task, timer
+        timer = None
+        device = bluetooth.async_ble_device_from_address(hass, address, connectable=True)
+        if device is not None:
+            task = entry.async_create_background_task(hass, run(device), "MS3001 Bluetooth")
+        elif hass.loop.time() < deadline:
+            # The first packet of a wake can reach us before HA records the route; the next
+            # packet may be seconds away on a weak proxy, so look again shortly.
+            schedule(ROUTE_POLL_S, connect, address, deadline)
+        else:
+            wake.postpone(hass.loop.time())
+
+    def retry(address):
+        nonlocal timer
+        timer = None
+        if not (task and not task.done()) and wake.due(hass.loop.time()):
+            connect(address, hass.loop.time() + ROUTE_WAIT_S)
 
     @callback
     def advertised(info, change=None):
-        nonlocal task, status_at
+        nonlocal status_at
         if info.service_data.get(uuid("fe95"), b"")[5:11] != mac:
             return
         now = hass.loop.time()
@@ -233,12 +283,10 @@ def setup(hass, entry, binding, ingest):
             update_status(last_seen=dt.utcnow(), rssi=info.rssi)
         if not start:
             return
-        device = bluetooth.async_ble_device_from_address(hass, info.address, connectable=True)
-        if device is None:
-            wake.postpone(now)
-            return
-        task = entry.async_create_background_task(hass, run(device), "MS3001 Bluetooth")
+        cancel_timer()
+        connect(info.address, now + ROUTE_WAIT_S)
 
+    entry.async_on_unload(cancel_timer)
     # Every packet, for wakes that repeat the advertisement the scale had before it slept.
     entry.async_on_unload(bluetooth.async_register_advertisement_callback(hass, advertised, address))
     # Changes only, for an advertised address that differs from the binding's MAC.
