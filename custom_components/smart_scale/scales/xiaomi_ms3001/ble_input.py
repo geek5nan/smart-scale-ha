@@ -110,6 +110,29 @@ async def probe(client):
     return value[0] if value else None
 
 
+# Connection parameters held for the whole session (interval in 1.25 ms, timeout in 10 ms). About
+# six seconds after connecting the scale asks for a 30 ms interval with a 0.9 s supervision timeout,
+# and the proxy accepts. A person standing on the scale shadows its antenna for longer than that,
+# so the link was lost mid-weighing. Keep the interval it asks for with the longest timeout BLE
+# allows; the link layer retries until the person steps off and the report then still arrives.
+LINK_PARAMS = (24, 24, 0, 3200)
+LINK_PARAMS_EVERY_S = 5
+
+
+async def hold_link_params(client, every=LINK_PARAMS_EVERY_S):
+    """Re-apply LINK_PARAMS while connected, through the proxy's connection-parameter API."""
+    apply = getattr(client, "set_connection_params", None)
+    if apply is None:
+        return
+    while client.is_connected:
+        try:
+            await apply(*LINK_PARAMS)
+        except Exception as exc:  # noqa: BLE001 - best effort; never end the session over it
+            _LOG.debug("MS3001 connection parameters not applied (%s)", type(exc).__name__)
+            return
+        await asyncio.sleep(every)
+
+
 async def collect(device, binding, ingest, members, on_battery=None, on_connected=None):
     queue = asyncio.Queue(maxsize=256)
     overflow = False
@@ -125,6 +148,7 @@ async def collect(device, binding, ingest, members, on_battery=None, on_connecte
                                         disconnected_callback=lambda _: enqueue(None))
     if on_connected is not None:
         on_connected()
+    holder = asyncio.get_running_loop().create_task(hold_link_params(client))
     stage = "discover FE95"
     try:
         if on_battery is not None and (level := await probe(client)) is not None:
@@ -183,6 +207,7 @@ async def collect(device, binding, ingest, members, on_battery=None, on_connecte
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in safe_reasons else type(exc).__name__
         raise SessionError(f"{stage}: {reason}") from None
     finally:
+        holder.cancel()
         members.detach()
         await client.disconnect()
 
