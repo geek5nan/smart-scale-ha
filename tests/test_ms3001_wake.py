@@ -10,7 +10,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from custom_components.smart_scale.scales.xiaomi_ms3001 import ble_input
-from custom_components.smart_scale.scales.xiaomi_ms3001.ble_input import MAX_ATTEMPTS, RETRY_S, WAKE_GAP_S, Wake
+from custom_components.smart_scale.scales.xiaomi_ms3001.ble_input import (
+    MAX_ATTEMPTS, RETRY_S, ROUTE_POLL_S, ROUTE_WAIT_S, WAKE_GAP_S, Wake)
 from custom_components.smart_scale.scales.xiaomi_ms3001.history import DOMAIN as HISTORY
 
 MAC = "02:00:00:00:00:01"
@@ -53,6 +54,16 @@ class WakeTest(unittest.TestCase):
         self.assertEqual(len(starts), MAX_ATTEMPTS)
         self.assertTrue(all(b - a >= RETRY_S for a, b in zip(starts, starts[1:])))
 
+    def test_a_retry_is_due_only_after_the_scale_advertised_again(self):
+        wake = Wake()
+        self.assertTrue(wake.advert(0))
+        wake.ended(4, failed=True)
+        self.assertFalse(wake.due(4 + RETRY_S))          # nothing heard since: it may have slept
+        self.assertFalse(wake.advert(5))                 # heard during the pause
+        self.assertFalse(wake.due(4 + RETRY_S - 0.1))
+        self.assertTrue(wake.due(4 + RETRY_S))
+        self.assertFalse(wake.due(4 + RETRY_S))          # one start per retry
+
     def test_no_route_yet_is_not_an_attempt(self):
         wake = Wake()
         self.assertTrue(wake.advert(0))
@@ -69,7 +80,10 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.ending = "report"
         self.release = asyncio.Event()
         self.callbacks = {}
-        self.hass = SimpleNamespace(loop=SimpleNamespace(time=lambda: self.clock), data={HISTORY: {}})
+        self.timers = []
+        self.routes = []   # lookups that find no route, from the next one on
+        self.hass = SimpleNamespace(loop=SimpleNamespace(time=lambda: self.clock, call_later=self.call_later),
+                                    data={HISTORY: {}})
         self.entry = SimpleNamespace(data={}, unique_id="legacy", async_on_unload=lambda fn: None,
                                      async_create_background_task=lambda hass, coro, name: asyncio.ensure_future(coro))
 
@@ -91,7 +105,7 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
             patch.object(ble_input, "collect", collect),
             patch.object(ble_input, "register", lambda *a, **k: None),
             patch.object(ble_input, "async_dispatcher_send", lambda *a: None),
-            patch.object(ble_input.bluetooth, "async_ble_device_from_address", lambda hass, address, connectable: object()),
+            patch.object(ble_input.bluetooth, "async_ble_device_from_address", self.route),
             patch.object(ble_input.bluetooth, "async_register_advertisement_callback",
                          lambda hass, cb, address: self.callbacks.setdefault("every", (cb, address)) and (lambda: None)),
             patch.object(ble_input.bluetooth, "async_register_callback",
@@ -104,6 +118,27 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
 
     async def asyncTearDown(self):
         await self.finish_session(self.clock)   # let a session still open end while the patches are active
+
+    def route(self, hass, address, connectable):
+        if self.routes and not self.routes.pop(0):
+            return None
+        return SimpleNamespace(address=address)
+
+    def call_later(self, delay, fn, *args):
+        timer = SimpleNamespace(at=self.clock + delay, run=lambda: fn(*args), cancelled=False)
+        timer.cancel = lambda: setattr(timer, "cancelled", True)
+        self.timers.append(timer)
+        return timer
+
+    async def advance(self, to):
+        """Move the clock, firing the timers that come due on the way."""
+        while due := sorted((t for t in self.timers if not t.cancelled and t.at <= to), key=lambda t: t.at):
+            timer = due[0]
+            self.timers.remove(timer)
+            self.clock = timer.at
+            timer.run()
+            await asyncio.sleep(0)
+        self.clock = to
 
     def status(self):
         return self.hass.data[HISTORY].get("bluetooth_status", {})
@@ -165,6 +200,38 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
         self.assertTrue(task.cancelled())
+
+    async def test_the_route_is_looked_up_again_without_waiting_for_a_packet(self):
+        self.routes = [False, False]                     # HA records the route half a second later
+        await self.packet(0)
+        self.assertEqual(self.sessions, [])
+        await self.advance(1)
+        self.assertEqual(self.sessions, [2 * ROUTE_POLL_S])
+
+    async def test_without_a_route_the_next_packet_tries_again(self):
+        self.routes = [False] * 100
+        await self.packet(0)
+        await self.advance(ROUTE_WAIT_S + 1)
+        self.assertEqual(self.sessions, [])
+        self.routes = []
+        await self.packet(ROUTE_WAIT_S + 1.5)
+        self.assertEqual(self.sessions, [ROUTE_WAIT_S + 1.5])
+
+    async def test_a_retry_starts_on_time_when_packets_are_sparse(self):
+        self.ending = "dropped"
+        await self.packet(0)
+        await self.finish_session(3)
+        await self.packet(4)                             # the only packet the proxy passes on for a while
+        await self.advance(3 + RETRY_S)
+        self.assertEqual(self.sessions, [0, 3 + RETRY_S])
+        await self.finish_session(10)
+
+    async def test_no_retry_when_the_scale_went_quiet(self):
+        self.ending = "dropped"
+        await self.packet(0)
+        await self.finish_session(3)
+        await self.advance(3 + RETRY_S + 1)
+        self.assertEqual(self.sessions, [0])
 
     async def test_ignores_other_scales(self):
         self.callbacks["changes"](advert(mac="02:00:00:00:00:02"), None)
