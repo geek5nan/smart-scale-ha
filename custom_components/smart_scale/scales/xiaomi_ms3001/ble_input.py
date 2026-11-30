@@ -55,6 +55,7 @@ class Wake:
     def __init__(self):
         self.last = None       # the last advertisement, or the end of the last session
         self.heard = None      # the last advertisement
+        self.woke = None       # the first advertisement of this wake
         self.ended_at = None
         self.attempts = 0
         self.retry_at = None   # None while a session runs or after one succeeded
@@ -66,7 +67,7 @@ class Wake:
     def advert(self, now) -> bool:
         """True when this advertisement should start a session."""
         if self.last is None or now - self.last > WAKE_GAP_S:
-            self.attempts, self.retry_at = 0, now
+            self.attempts, self.retry_at, self.woke = 0, now, now
         self.last = self.heard = now
         if self.retry_at is None or now < self.retry_at or self.attempts >= MAX_ATTEMPTS:
             return False
@@ -222,6 +223,17 @@ async def collect(device, binding, ingest, members, on_battery=None, on_connecte
         await client.disconnect()
 
 
+def session_outcome(received, connected, error, quiet):
+    """Why a session ended, for the connection sensor's history."""
+    if received:
+        return "report"
+    if not connected:
+        return "connect_failed"
+    if error:
+        return "error"
+    return "no_measurement" if quiet else "link_lost"
+
+
 def setup(hass, entry, binding, ingest):
     raw_mac = bytes.fromhex(binding[3].replace(":", "").replace("-", ""))
     mac = raw_mac[::-1]
@@ -243,6 +255,13 @@ def setup(hass, entry, binding, ingest):
 
     async def run(device):
         received = 0
+        connected_at = None
+        quiet = False   # ended in the authenticated wait: no new measurement
+
+        def connected():
+            nonlocal connected_at
+            connected_at = hass.loop.time()
+            update_status(connected=True)
 
         async def counted(**event):
             nonlocal received
@@ -252,12 +271,13 @@ def setup(hass, entry, binding, ingest):
         outcome = None
         try:
             await collect(device, binding, counted, members, on_battery=lambda level: update_status(battery=level),
-                          on_connected=lambda: update_status(connected=True))
+                          on_connected=connected)
         except SessionError as exc:
             text = str(exc)
             # Waiting in "ready" until the timeout is how a session ends while the scale stays awake,
             # also when the weighing was over before the connection opened.
-            if not (text.startswith("wait during ready") or (received and "during ready" in text)):
+            quiet = text.startswith("wait during ready") or (received and "during ready" in text)
+            if not quiet:
                 outcome = text
                 _LOG.warning("MS3001 Bluetooth session ended: %s", exc)
         except Exception as exc:
@@ -266,9 +286,16 @@ def setup(hass, entry, binding, ingest):
         finally:
             # Without a report, connect again while the scale stays awake: someone may step on it
             # again, or the link dropped before the report.
-            wake.ended(hass.loop.time(), failed=not received)
+            now = hass.loop.time()
+            attempt = wake.attempts   # before ended() starts a new round
+            wake.ended(now, failed=not received)
+            # Kept on the connection sensor, so HA's history answers "why was this weighing missed".
             update_status(connected=False, last_session={
-                "at": dt.utcnow().isoformat(), "received": received, "error": outcome})
+                "at": dt.utcnow().isoformat(), "received": received, "error": outcome,
+                "outcome": session_outcome(received, connected_at is not None, outcome, quiet),
+                "attempt": attempt,
+                "wait_s": round(connected_at - wake.woke, 1) if connected_at is not None and wake.woke is not None else None,
+                "duration_s": round(now - connected_at, 1) if connected_at is not None else None})
             if not received and HISTORY + scope in hass.data:   # not while the entry unloads
                 schedule(wake.retry_at - hass.loop.time(), retry, device.address)
 
