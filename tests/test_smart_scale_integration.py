@@ -197,6 +197,24 @@ class SmartScaleIntegrationTest(unittest.IsolatedAsyncioTestCase):
             await hass.async_block_till_done()
             self.assertIsNone(await session.async_load())
 
+    async def test_member_list_reads_with_a_sign_in_saved_without_members(self):
+        """A sign-in saved while fetching the binding has no imported member mapping; reading still works."""
+        from homeassistant.helpers.storage import Store
+        from custom_components.smart_scale.vendors.xiaomi.session import FitnessClient
+        hass = self.hass
+        binding = {"device": "1234", "uid": "123", "key": "01" * 16, "owner": True, "mac": "020000000001"}
+        await Store(hass, 1, "ms3001_reconcile.session").async_save({"uid": "123", "cookies": "synthetic", "ssecurity": "synthetic"})
+        rows = [{"accountId": 123, "type": 1}, {"accountId": 45, "type": 2, "name": "Rowan"}]
+        with patch.object(FitnessClient, "fetch", AsyncMock(return_value=rows)), patch(
+            "custom_components.smart_scale.scales.xiaomi_ms3001.ble_input.setup"
+        ), patch("homeassistant.setup.async_setup_component", AsyncMock(return_value=True)):
+            entry = await self.add_xiaomi(device_id="1234", binding=binding, cloud_enabled=True, ble_enabled=True)
+            await hass.async_block_till_done()
+            reply = await hass.services.async_call(DOMAIN, "list_virtual_members", {"entry_id": entry.entry_id},
+                                                   blocking=True, return_response=True)
+            self.assertEqual([m["current_name"] for m in reply["members"]], ["Rowan"])
+            await hass.config_entries.async_unload(entry.entry_id)
+
     def frontend(self):
         """Pretend the frontend is loaded and the panel is built; returns the panel registration mock."""
         from unittest.mock import MagicMock
