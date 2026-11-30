@@ -66,6 +66,7 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.clock = 0.0
         self.sessions = []
+        self.ending = "report"
         self.release = asyncio.Event()
         self.callbacks = {}
         self.hass = SimpleNamespace(loop=SimpleNamespace(time=lambda: self.clock), data={HISTORY: {}})
@@ -77,7 +78,11 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
             self.status_when_started = dict(self.status())
             on_connected()
             await self.release.wait()
-            await ingest(ble=("report",))
+            if self.ending == "idle":        # authenticated, then nobody weighed before the timeout
+                raise ble_input.SessionError("wait during ready: TimeoutError")
+            if self.ending == "report":
+                await ingest(ble=("report",))
+            # "dropped": the link closed before any report
 
         async def ingest(**event):
             pass
@@ -132,6 +137,34 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         await self.finish_session(10)
         self.assertFalse(self.status()["connected"])
         self.assertEqual(self.status()["last_session"]["received"], 1)
+
+    async def test_a_session_without_a_report_is_retried_quietly_while_the_scale_stays_awake(self):
+        for ending in ("idle", "dropped"):
+            with self.subTest(ending=ending):
+                self.ending, self.sessions = ending, []
+                start = self.clock + WAKE_GAP_S + 100      # a new wake
+                await self.packet(start)
+                with self.assertNoLogs(ble_input._LOG, "WARNING"):
+                    await self.finish_session(start + 180)
+                self.assertIsNone(self.status()["last_session"]["error"])
+                await self.packet(start + 180.5)                 # still awake: wait for the retry pause
+                await self.packet(start + 180 + RETRY_S)         # retried
+                self.assertEqual(self.sessions, [start, start + 180 + RETRY_S])
+                await self.finish_session(start + 200)
+
+    async def test_a_session_with_a_report_is_not_retried(self):
+        await self.packet(0)
+        await self.finish_session(20)
+        await self.packet(20 + RETRY_S)
+        self.assertEqual(self.sessions, [0])
+
+    async def test_unloading_during_a_session_ends_it_quietly(self):
+        await self.packet(0)
+        task = next(t for t in asyncio.all_tasks() if t is not asyncio.current_task())
+        self.hass.data.pop(HISTORY)                      # what unloading the entry does
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        self.assertTrue(task.cancelled())
 
     async def test_ignores_other_scales(self):
         self.callbacks["changes"](advert(mac="02:00:00:00:00:02"), None)
