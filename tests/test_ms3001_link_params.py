@@ -2,7 +2,7 @@
 import asyncio
 import unittest
 
-from custom_components.smart_scale.scales.xiaomi_ms3001.ble_input import LINK_PARAMS, hold_link_params
+from custom_components.smart_scale.scales.xiaomi_ms3001.ble_input import LINK_PARAMS, hold_link_params, session_outcome
 
 
 class FakeClient:
@@ -42,6 +42,15 @@ class HoldLinkParamsTest(unittest.IsolatedAsyncioTestCase):
         class Plain:
             is_connected = True
         await asyncio.wait_for(hold_link_params(Plain(), every=0), 1)
+
+
+class SessionOutcomeTest(unittest.TestCase):
+    def test_outcomes(self):
+        self.assertEqual(session_outcome(1, True, None, True), "report")
+        self.assertEqual(session_outcome(0, False, "BleakAbortedError", False), "connect_failed")
+        self.assertEqual(session_outcome(0, True, "subscribe FE95/0052: BleakError", False), "error")
+        self.assertEqual(session_outcome(0, True, None, True), "no_measurement")
+        self.assertEqual(session_outcome(0, True, None, False), "link_lost")
 
 
 if __name__ == "__main__":

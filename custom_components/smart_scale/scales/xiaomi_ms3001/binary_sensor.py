@@ -41,5 +41,7 @@ class Connected(BinarySensorEntity):
         last = status.get("last_session") or {}
         self._attr_extra_state_attributes = {
             "last_read_at": last.get("at"), "last_read_received": last.get("received"),
-            "last_read_error": last.get("error"), "battery": status.get("battery")}
+            "last_read_error": last.get("error"), "last_read_outcome": last.get("outcome"),
+            "last_read_attempt": last.get("attempt"), "last_read_wait_s": last.get("wait_s"),
+            "last_read_duration_s": last.get("duration_s"), "battery": status.get("battery")}
         self.async_write_ha_state()

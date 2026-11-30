@@ -265,6 +265,21 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         await self.advance(3 + RETRY_S + 1)
         self.assertEqual(self.sessions, [0])
 
+    async def test_each_session_records_why_it_ended(self):
+        cases = [("report", "report", 1), ("idle", "no_measurement", 0), ("dropped", "link_lost", 0)]
+        start = 0
+        for ending, outcome, received in cases:
+            with self.subTest(ending=ending):
+                self.ending = ending
+                start += WAKE_GAP_S + 100                        # a new wake each time
+                await self.packet(start)                         # wakes and connects at once
+                await self.finish_session(start + 8)
+                last = self.status()["last_session"]
+                self.assertEqual((last["outcome"], last["received"], last["attempt"]), (outcome, received, 1))
+                self.assertEqual((last["wait_s"], last["duration_s"]), (0.0, 8.0))
+                for timer in self.timers:
+                    timer.cancel()                         # no retry into the next case
+
     async def test_ignores_other_scales(self):
         self.callbacks["changes"](advert(mac="02:00:00:00:00:02"), None)
         await asyncio.sleep(0)
