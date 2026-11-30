@@ -77,10 +77,12 @@ A scale accepts only one connection at a time. Close the Mi Fitness app on your 
 The proxy runs stock firmware. Build it yourself with the `external_components` block above.
 
 **I weighed on the Xiaomi scale, its Bluetooth icon keeps blinking, and HA got nothing?**
-The weighing was over before the connection opened, which is typical for the first weighing after the proxy restarts (see above). Weigh again. HA keeps reconnecting for a few minutes while the scale stays awake, so the next weighing is recorded.
+The weighing was over before the connection opened, which is typical for the first weighing after the proxy restarts (see above). Weigh again. HA keeps reconnecting while the scale stays awake (with a one-minute pause after every three tries), so the next weighing is recorded.
 
 **The Xiaomi scale connects but drops, or the signal is weak?**
-Move the proxy closer, with no wall or metal between it and the scale; that helps both directions. You can also raise the proxy's Bluetooth transmit power, which helps the scale hear the proxy. On an ESP32-C6 the default is +9 dBm and the maximum +20 dBm:
+Update the integration to 0.1.3 or later first. A person standing on the scale blocks much of its signal, and the scale itself asks for a link that drops after 0.9 s without a packet. From 0.1.3 the integration keeps that limit at 32 s while connected, so the link survives the weighing, and the result arrives once you step off. This works through the stock ESPHome API; the proxy needs no extra change.
+
+If it still drops, move the proxy closer, with no wall or metal between it and the scale; that helps both directions. You can also raise the proxy's Bluetooth transmit power, which helps the scale hear the proxy. On an ESP32-C6 the default is +9 dBm and the maximum +20 dBm:
 
 ```yaml
 esp32:
